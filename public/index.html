@@ -316,7 +316,7 @@ select.in{appearance:none;-webkit-appearance:none}
 <div id="toast"></div>
 <div class="grain"></div>
 <script>
-const BUILD='dec 7 · 12:58';
+const BUILD='dec 7 · 13:05';
 const KEY='setday_state_v1',TK='setday_token',THK='setday_theme';
 const $=s=>document.querySelector(s);
 const $id=s=>document.getElementById(s);
@@ -412,10 +412,10 @@ const SEED_KITS=[
 ];
 
 function seed(){const gear=SEED_GEAR.map(([name,cat])=>({id:uid(),name,cat}));const gid=n=>(gear.find(g=>g.name===n)||{}).id;
- return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],
+ return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],pagebg:{},
  types:SEED_TYPES.map(([n,c])=>({n,c})),vibes:[...SEED_VIBES],banners:{}}}
 function norm(d){const s=seed();if(!d||typeof d!=='object')return s;const A=k=>Array.isArray(d[k])?d[k]:s[k],O=k=>d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?d[k]:s[k];
- const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
+ const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),pagebg:O('pagebg'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
  out.types=out.types.map(t=>({...t,c:OLDCOL[String(t.c||'').toLowerCase()]||t.c}));out.shoots=out.shoots.map(normShoot);return out}
 function newShoot(o={}){return normShoot({id:uid(),created:Date.now(),name:'',date:'',call:'',wrap:'',type:'personal',status:'planning',checks:SEED_CHECKS.map(t=>({id:uid(),t,c:false})),...o})}
 function normShoot(x){const arr=['photos','locs','crew','timeline','shots','looks','pack','checks','costs','frames'];const o={...x};arr.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['name','date','call','wrap','client','concept','mood','rain','kit','rate','due','delivered','selects','files','learned','worked','settings','notes'].forEach(k=>{if(o[k]==null)o[k]=''});if(!o.type)o.type='personal';if(!o.status)o.status='planning';return o}
@@ -463,7 +463,8 @@ function homeInfo(){const n=nextShoot(),h=$('#hnext');if(h)h.textContent=n?`next
 
 /* ---------- render ---------- */
 function render(){
- document.body.classList.toggle('dark',THEME==='dark');
+ if((VIEW==='shoot'||VIEW==='dayof')&&S&&!SH(SID))VIEW='shoots';
+ applyPageBg();
  if(VIEW==='home'){$('#app').innerHTML='';$('#app').className='';$('#home').classList.add('on');homeInfo();return}
  $('#home').classList.remove('on');
  const a=document.activeElement,fid=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
@@ -486,10 +487,24 @@ function banner(o){
  <div><div class="btitle ${o.title.length>10?'long':''}">${esc(o.title)}</div><div class="btags">${o.tags.filter(Boolean).map(t=>`<span class="tag">${t}</span>`).join('')}</div></div></section>${ed?bpanel(o.key,b,picked,!!img):''}`}
 const bimgStyle=(x,y,z,br)=>`object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%;filter:brightness(${br})`;
 const pbanner=(id,tags)=>{const p=P(id),i=PAGES.indexOf(p)+1;return banner({key:id,def:p.s,label:`set day · ${pad(i)} / ${pad(PAGES.length)}`,title:p.t,tags})};
+const PCOL=[['paper','#f3f1ec'],['white','#ffffff'],['bone','#e9e6df'],['concrete','#b9b6b0'],['powder','#c9d6e0'],['denim','#8fa9c4'],['sand','#d9c7b0'],['blush','#f0d9d4'],['red','#d8321f'],['charcoal','#2a2a28'],['ink','#0e0e0e']];
+const pageKey=()=>VIEW==='shoot'?'shoot:'+SID:VIEW;
+const pageCol=k=>{const pb=(S&&S.pagebg)||{},v=pb[k];if(v==='default')return'';return v||pb['*']||''};
+function applyPageBg(){const c=(VIEW==='home'||VIEW==='dayof'||!S)?'':pageCol(pageKey()),bs=document.body.style,hs=document.documentElement.style,V=['--bg','--card','--chip','--line','--mute'];
+ if(!/^#[0-9a-f]{6}$/i.test(c)){V.forEach(v=>bs.removeProperty(v));hs.removeProperty('background');document.body.classList.toggle('dark',THEME==='dark');return}
+ const dk=lum(c)<.42,w=dk?'#ffffff':'#ffffff',k2=dk?'#ffffff':'#000000';document.body.classList.toggle('dark',dk);
+ bs.setProperty('--bg',c);hs.background=c;
+ bs.setProperty('--card',`color-mix(in srgb, ${c} ${dk?84:40}%, ${w})`);
+ bs.setProperty('--chip',`color-mix(in srgb, ${c} ${dk?78:88}%, ${k2})`);
+ bs.setProperty('--line',`color-mix(in srgb, ${c} ${dk?74:84}%, ${k2})`);
+ bs.setProperty('--mute',dk?`color-mix(in srgb, ${c} 40%, #ffffff)`:`color-mix(in srgb, ${c} 35%, #000000)`)}
+function pcRow(k){const pb=S.pagebg||{},all=pb['*']||'',cur=pageCol(k);
+ return`<div><div class="sub">page color</div><div class="sws"><button class="sw ${!cur?'on':''}" data-act="pcset" data-p="${esc(k)}" data-v=""><i style="background:linear-gradient(135deg,#f3f1ec 50%,#0e0e0e 50%)"></i>default</button>${PCOL.map(([n,c])=>`<button class="sw ${cur.toLowerCase()===c?'on':''}" data-act="pcset" data-p="${esc(k)}" data-v="${c}"><i style="background:${c};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"></i>${n}</button>`).join('')}<label class="sw ${cur&&!PCOL.some(x=>x[1]===cur.toLowerCase())?'on':''}"><i style="background:${cur&&!PCOL.some(x=>x[1]===cur.toLowerCase())?cur:'conic-gradient(#d8321f,#f0d9d4,#c9d6e0,#8fa9c4,#2a2a28,#d9c7b0,#d8321f)'}"></i>custom<input type="color" hidden value="${cur||'#f3f1ec'}" data-pc="${esc(k)}"></label></div>
+ <div class="row wr" style="margin-top:8px"><input class="search" style="max-width:150px" id="pchex-${esc(k)}" placeholder="#hex" value="${esc(cur)}" data-key="pchex" data-p="${esc(k)}"><button class="pill ${all&&all===cur?'on':''}" data-act="pcall" data-p="${esc(k)}">${all?(all===cur?'✓ on every page':'use on every page'):'use on every page'}</button>${all?`<button class="pill" data-act="pcallx">clear every-page color</button>`:''}</div></div>`}
 function bpanel(k,b,picked,hasImg){
  return`<div class="bpanel"><div class="sws"><label class="sw mine ${b.photo?'on':''}">${b.photo?`<i style="background:url('${esc(b.photo)}')"></i>`:'<i>+</i>'}my photo<input type="file" accept="image/*" hidden data-ch="bphoto" data-p="${esc(k)}"></label>${Object.keys(BSTY).map(s=>`<button class="sw ${!b.photo&&picked===s?'on':''}" data-act="bsty" data-p="${esc(k)}" data-s="${s}"><i style="background:${BSTY[s].img?`url('${TIMG(s.replace('tape','tape'))}')`:BSTY[s].bg}"></i>${esc(BSTY[s].n||s)}</button>`).join('')}</div>
  <div class="row wr"><input class="search" style="max-width:280px" id="bl-${esc(k)}" placeholder="or paste an image link"><button class="btn ghost" data-act="blink" data-p="${esc(k)}">use link</button>${b.photo?`<button class="btn danger" data-act="bphotox" data-p="${esc(k)}">remove my photo</button>`:''}</div>
- ${hasImg?`<div class="adj"><label>zoom<input type="range" min="1" max="3" step="0.01" value="${b.z||1}" data-bz="${esc(k)}" data-f="z"></label><label>brightness<input type="range" min="0.4" max="1.6" step="0.01" value="${b.b??1}" data-bz="${esc(k)}" data-f="b"></label><button class="pill" data-act="breset" data-p="${esc(k)}">reset</button></div>`:''}</div>`}
+ ${hasImg?`<div class="adj"><label>zoom<input type="range" min="1" max="3" step="0.01" value="${b.z||1}" data-bz="${esc(k)}" data-f="z"></label><label>brightness<input type="range" min="0.4" max="1.6" step="0.01" value="${b.b??1}" data-bz="${esc(k)}" data-f="b"></label><button class="pill" data-act="breset" data-p="${esc(k)}">reset</button></div>`:''}${pcRow(k)}</div>`}
 const match=(x,q)=>!q||JSON.stringify(x).toLowerCase().includes(q.toLowerCase());
 function cover(x,extra='',img,bg){const ph=img!==undefined?img:(x.photos||[])[0];const back=bg||coverCol(x.id);const lt=!ph&&lum(back)>.5;return`<div class="cover ${lt?'lt':''}" style="${ph?`background-image:url('${esc(ph)}')`:`background:${back}`}">${ph?'<div class="cs"></div>':''}${extra?`<div class="ctop">${extra}</div>`:''}<div class="cn">${esc(x.name||'untitled')}</div></div>`}
 const empty=(t='nothing here yet')=>`<div class="empty"><div class="print" style="background-image:url('${IMG(EMPTYIMG[VIEW]||'clip')}')"></div>${t}</div>`;
@@ -856,6 +871,9 @@ const ACT={
  signout(){logout()},
  bedit(el){BED=BED===el.dataset.p?null:el.dataset.p;render()},
  bsty(el){const p=el.dataset.p,b=S.banners[p]||{};if(b.photo)delPhoto(b.photo);S.banners[p]={s:el.dataset.s};touch()},
+ pcset(el){const pb=S.pagebg=S.pagebg||{},k=el.dataset.p,v=el.dataset.v;if(v)pb[k]=v;else if(pb['*'])pb[k]='default';else delete pb[k];touch()},
+ pcall(el){const pb=S.pagebg=S.pagebg||{},k=el.dataset.p,c=pageCol(k);if(!c)return toast('pick a color first');pb['*']=c;Object.keys(pb).forEach(x=>{if(x!=='*'&&pb[x]===c)delete pb[x]});touch();toast('color on every page')},
+ pcallx(){const pb=S.pagebg||{};delete pb['*'];Object.keys(pb).forEach(x=>{if(!pb[x]||pb[x]==='default')delete pb[x]});touch()},
  breset(el){const p=el.dataset.p,b=S.banners[p]||{};['x','y','z','b'].forEach(k=>delete b[k]);S.banners[p]=b;touch()},
  blink(el){const p=el.dataset.p,v=($id('bl-'+p)||{}).value||'';if(!/^https?:\/\//.test(v.trim()))return toast('paste a full image link');const b=S.banners[p]||{};delPhoto(b.photo);S.banners[p]={s:b.s,photo:v.trim()};touch()},
  bphotox(el){const p=el.dataset.p,b=S.banners[p]||{};delPhoto(b.photo);S.banners[p]={s:b.s};touch()},
@@ -940,6 +958,7 @@ $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')$('#modal'
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#modal').dataset.down)closeEd(false);delete $('#modal').dataset.down});
 document.addEventListener('input',e=>{
  const t=e.target;
+ if(t.dataset.pc){const pb=S.pagebg=S.pagebg||{};pb[t.dataset.pc]=t.value;applyPageBg();touch(false);return}
  if(t.dataset.bz){const k=t.dataset.bz,b=S.banners[k]=S.banners[k]||{};b[t.dataset.f]=+t.value;bApply(k);touch(false);return}
  if(t.tagName==='TEXTAREA'&&t.classList.contains('itx')){t.style.height='0';t.style.height=t.scrollHeight+'px'}
  if(t.dataset.ef&&ED){ED.d[t.dataset.ef]=t.value;if(t.dataset.ef==='address'){clearTimeout(renderEd.t);renderEd.t=setTimeout(renderEd,600)}return}
@@ -954,6 +973,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',async e=>{
  const t=e.target,k=t.dataset.ch;
+ if(t.dataset.pc){touch();return}
  if(!k)return;
  if(k==='restore'){const f=t.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!confirm('replace everything with this backup?'))return;S=norm(d);MENU=false;touch();toast('restored')}catch(er){toast('that file isn\'t a backup')}return}
  if(k==='bphoto'){const f=t.files[0];if(!f)return;const [u]=await upMany([f]);if(!u)return;const p=t.dataset.p,b=S.banners[p]||{};delPhoto(b.photo);S.banners[p]={s:b.s,photo:u};touch();return}
@@ -976,6 +996,7 @@ document.addEventListener('keydown',e=>{
  const k=t.dataset.key;if(!k)return;
  const v=t.value.trim();if(!v)return;e.preventDefault();
  if(k==='sradd'){const s=cur(),a=t.dataset.a;s[a].push({id:uid(),...ROWDEF[a](),t:v});t.value='';touch();const n=$id('add-'+a);if(n)n.focus()}
+ if(k==='pchex'){const h=v.startsWith('#')?v:'#'+v;if(!/^#[0-9a-f]{6}$/i.test(h))return toast('use a 6-digit hex like #f3f1ec');(S.pagebg=S.pagebg||{})[t.dataset.p]=h.toLowerCase();touch();return}
  if(k==='tdadd'){const sh=t.dataset.shoot;S.todos.unshift({id:uid(),created:Date.now(),t:v,done:false,star:false,due:sh?'':($id('tdadd-due')||{}).value||'',cat:sh?'prep':($id('tdadd-cat')||{}).value||'',shoot:sh||($id('tdadd-shoot')||{}).value||''});t.value='';touch();const n=$id(t.id);if(n)n.focus()}
  if(k==='gadd'){S.gear.push({id:uid(),name:v,cat:($id('gaddc')||{}).value||'misc'});t.value='';touch();const n=$id('gadd');if(n)n.focus()}
  if(k==='efladd'&&ED){const a=ED.d[t.dataset.k]=Array.isArray(ED.d[t.dataset.k])?ED.d[t.dataset.k]:[];a.push({id:uid(),t:v,c:false});t.value='';renderEd();const n=$id('efa-'+t.dataset.k);if(n)n.focus()}
