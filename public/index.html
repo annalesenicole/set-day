@@ -43,12 +43,12 @@ a{color:inherit}
 #home.light .corner{color:#07140f}
 .c-tl{top:max(18px,env(safe-area-inset-top));left:18px}.c-tr{top:max(18px,env(safe-area-inset-top));right:18px;text-align:right}
 .c-bl{bottom:max(18px,env(safe-area-inset-bottom));left:18px}.c-br{bottom:max(18px,env(safe-area-inset-bottom));right:18px;text-align:right}
-.hpills{position:absolute;left:50%;transform:translateX(-50%);bottom:max(58px,calc(env(safe-area-inset-bottom) + 44px));display:grid;grid-template-columns:repeat(4,auto);gap:8px;justify-content:center;width:max-content;max-width:94vw}
+.hpills{position:absolute;left:50%;transform:translateX(-50%);bottom:max(58px,calc(env(safe-area-inset-bottom) + 44px));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(94vw,760px)}
 .hpills button{background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.38);color:#fff;border-radius:99px;padding:11px 16px;font-weight:600;font-size:14px;white-space:nowrap;transition:background .3s,color .3s}
 .hpills button b{opacity:.6;font-weight:700;margin-right:7px;font-size:11px}
 .hpills button:hover{background:rgba(255,255,255,.3)}
 #home.light .hpills button{background:rgba(255,255,255,.72);color:#07140f;border-color:rgba(7,20,15,.12)}
-@media(max-width:760px){.hpills{grid-template-columns:repeat(2,auto)}.hlogo,.hnext{top:38%}.hnext{margin-top:20px}}
+@media(max-width:760px){.hpills{width:94vw}.hpills button{padding:10px 13px;font-size:13px}.hlogo,.hnext{top:38%}.hnext{margin-top:20px}}
 @media(max-height:640px) and (max-width:760px){.hlogo,.hnext{top:30%}}
 
 /* header */
@@ -232,6 +232,13 @@ select.search{flex:0 1 auto;min-width:0;appearance:none;-webkit-appearance:none;
 .kit b{font-family:'Inter Tight';font-weight:900;font-size:24px;letter-spacing:-.045em;line-height:1}
 .kit span{font-size:12px;font-weight:700;opacity:.85;margin-top:6px}
 .warn{color:var(--red);font-weight:700}
+.td{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}
+.td:first-child{border-top:0}
+.td .sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.td.done .itx{text-decoration:line-through;color:var(--mute)}
+.td input[type=date].sel{padding:4px 10px;max-width:150px}
+.tdadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tdadd .search{min-width:200px}
 
 /* day-of */
 .dayof{background:#050c09;color:#eef3ef;min-height:100vh}
@@ -295,7 +302,7 @@ select.in{appearance:none;-webkit-appearance:none}
 <div id="toast"></div>
 <div class="grain"></div>
 <script>
-const BUILD='dec 1 · 11:37';
+const BUILD='dec 7 · 12:45';
 const KEY='setday_state_v1',TK='setday_token',THK='setday_theme';
 const $=s=>document.querySelector(s);
 const $id=s=>document.getElementById(s);
@@ -304,7 +311,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let MODE='local',TOKEN=null,USER='',HEALTH=null,S=null,VIEW='home',MENU=false,BED=null,DIRTY=false,saveT=null,ED=null,STARTED=false,AUTHMODE='in',lastPull=0;
 let SID=null,TAB='overview',SHOTF='all',MYEAR=new Date().getFullYear();
 let THEME=localStorage.getItem(THK)||'light';
-const F={shoots:{st:'all',ty:'all',q:''},days:{k:'all'},locs:{v:'all',q:''},film:{st:'all'},crew:{r:'all',q:''}};
+const F={todo:{c:'all',s:'all',d:false},shoots:{st:'all',ty:'all',q:''},days:{k:'all'},locs:{v:'all',q:''},film:{st:'all'},crew:{r:'all',q:''}};
 
 /* dates */
 const pl=(n,w,ws)=>`${n} ${n===1?w:(ws||w+'s')}`;
@@ -347,6 +354,7 @@ const PAGES=[
  {id:'film',n:'06',t:'film rolls',s:'flash'},
  {id:'crew',n:'07',t:'crew',s:'forest'},
  {id:'money',n:'08',t:'money + delivery',s:'night'},
+ {id:'todo',n:'09',t:'to do',s:'gold'},
 ];
 const P=id=>PAGES.find(p=>p.id===id);
 const BSTY={
@@ -372,6 +380,7 @@ const COSTCATS=['film + dev','location','crew','transport','food','props + wardr
 const GCATS=['camera','lens','lighting','grip','audio','power + storage','film','set + wardrobe','misc'];
 const ROLLST=[['fridge','in the fridge'],['loaded','loaded'],['shot','shot'],['lab','at the lab'],['scanned','scanned']];
 const RSN=k=>(ROLLST.find(x=>x[0]===k)||[])[1]||k;
+const TODOCATS=['prep','edit','deliver','admin','gear','outreach','other'];
 const SEED_VIBES=['gritty','color','green','urban','water','golden hour','night','indoor','rooftop','studio'];
 const SEED_CHECKS=['model release signed','location ok / permit','call sheet sent','batteries charged + cards formatted','moodboard shared','weather checked'];
 const SEED_GEAR=[['sony a7 iii','camera'],['35mm film camera','camera'],['spare batteries','power + storage'],['sd cards (formatted)','power + storage'],['battery charger','power + storage'],['power bank + phone cable','power + storage'],['film rolls','film'],['flash / speedlight','lighting'],['light stand','lighting'],['reflector','lighting'],['sandbag','grip'],['a-clamps','grip'],['gaffer tape','grip'],['gimbal','grip'],['mic','audio'],['steamer','set + wardrobe'],['clips + safety pins','set + wardrobe'],['lint roller','set + wardrobe'],['lens cloth + blower','misc'],['model releases','misc'],['water + snacks','misc'],['earplugs','misc']];
@@ -384,10 +393,10 @@ const SEED_KITS=[
 ];
 
 function seed(){const gear=SEED_GEAR.map(([name,cat])=>({id:uid(),name,cat}));const gid=n=>(gear.find(g=>g.name===n)||{}).id;
- return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],
+ return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],
  types:SEED_TYPES.map(([n,c])=>({n,c})),vibes:[...SEED_VIBES],banners:{}}}
 function norm(d){const s=seed();if(!d||typeof d!=='object')return s;const A=k=>Array.isArray(d[k])?d[k]:s[k],O=k=>d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?d[k]:s[k];
- const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
+ const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
  out.shoots=out.shoots.map(normShoot);return out}
 function newShoot(o={}){return normShoot({id:uid(),created:Date.now(),name:'',date:'',call:'',wrap:'',type:'personal',status:'planning',checks:SEED_CHECKS.map(t=>({id:uid(),t,c:false})),...o})}
 function normShoot(x){const arr=['photos','locs','crew','timeline','shots','looks','pack','checks','costs','frames'];const o={...x};arr.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['name','date','call','wrap','client','concept','mood','rain','kit','rate','due','delivered','selects','files','learned','worked','settings','notes'].forEach(k=>{if(o[k]==null)o[k]=''});if(!o.type)o.type='personal';if(!o.status)o.status='planning';return o}
@@ -493,6 +502,7 @@ PG.cal=()=>{
  <div class="cal">${cal}</div><div class="legend" style="margin-top:12px">${S.types.map(t=>`<span><i class="dot" style="background:${t.c}"></i>${esc(t.n)}</span>`).join('')}<span><i class="dot" style="border:1.5px solid var(--em)"></i>creating day</span></div></div>
  <div class="cols" style="margin-top:14px"><div class="panel"><div class="row" style="margin-bottom:8px"><div class="ph2" style="flex:1">${CDAY===today()?'today':nice(CDAY)}</div></div>
   ${sel.length?sel.map(upRow).join(''):'<div class="cm" style="padding:6px 0 10px">nothing planned</div>'}
+  ${(()=>{const t=S.todos.filter(x=>x.due===CDAY);return t.length?`<div class="sub" style="margin-top:12px">to do</div>${t.map(x=>tdRow(x,1)).join('')}`:''})()}
   <div class="row wr" style="margin-top:10px"><button class="btn p" data-act="newshoot" data-d="${CDAY}">+ shoot</button><button class="btn" data-act="new" data-kind="day" data-d="${CDAY}">+ creating day</button></div>
   ${sn?`<div class="sub" style="margin-top:16px">light in nyc</div><div class="cm">sunrise ${tm(sn.rise)} · golden hour ${tm(sn.pmStart)} · sunset ${tm(sn.set)}</div>`:''}</div>
  <div class="panel"><div class="ph2" style="margin-bottom:8px">coming up</div>${up.length?up.map(e=>upRow({k:e.k,x:e.x,c:e.k==='shoot'?TC(e.x.type):DKC(e.x.kind),t:e.k==='shoot'?(e.x.name||'untitled shoot'):(e.x.name||e.x.kind)},1)).join(''):'<div class="cm">nothing coming up</div>'}</div></div>`;
@@ -570,6 +580,31 @@ PG.crew=()=>{
 };
 
 /* 08 money + delivery */
+/* 09 to do */
+const tdSort=(a,b)=>(a.done?1:0)-(b.done?1:0)||(b.star?1:0)-(a.star?1:0)||(a.due||'9').localeCompare(b.due||'9')||(a.created||0)-(b.created||0);
+function tdRow(x,compact){const sh=x.shoot&&SH(x.shoot),n=x.due?daysTo(x.due):null;
+ return`<div class="td ${x.done?'done':''}"><button class="ck ${x.done?'on':''}" data-act="tdck" data-id="${x.id}">✓</button><div class="sb"><textarea class="itx" rows="1" id="td-${x.id}" data-in="td" data-id="${x.id}">${esc(x.t)}</textarea>
+ ${compact?`<div class="meta row wr" style="gap:6px">${x.due?`<span class="mini ${!x.done&&n<0?'r':!x.done&&n<=1?'g':''}">${n<0&&!x.done?'overdue · ':''}${esc(when(x.due))}</span>`:''}${x.cat?`<span class="mini">${esc(x.cat)}</span>`:''}</div>`:
+ `<div class="row wr" style="gap:6px"><input type="date" class="sel" value="${esc(x.due||'')}" data-ch="tdc" data-k="due" data-id="${x.id}"><select class="sel" data-ch="tdc" data-k="cat" data-id="${x.id}">${opts(TODOCATS,x.cat,'category')}</select><select class="sel" data-ch="tdc" data-k="shoot" data-id="${x.id}">${opts([...S.shoots].sort((a,b)=>(b.date||'9').localeCompare(a.date||'9')).map(s=>[s.id,s.name||'untitled shoot']),x.shoot,'shoot')}</select>${!x.done&&x.due&&n<0?'<span class="mini r">overdue</span>':''}${sh&&!compact?'':''}</div>`}</div>
+ <button class="tst ${x.star?'on':''}" data-act="tdst" data-id="${x.id}">★</button><button class="x" data-act="tdx" data-id="${x.id}">×</button></div>`}
+PG.todo=()=>{
+ const f=F.todo,t0=today(),wk=addD(t0,7);
+ const open=S.todos.filter(x=>!x.done),over=open.filter(x=>x.due&&x.due<t0);
+ const base=S.todos.filter(x=>(f.c==='all'||x.cat===f.c)&&(f.s==='all'||x.shoot===f.s));
+ const groups=[['overdue',x=>!x.done&&x.due&&x.due<t0],['today',x=>!x.done&&x.due===t0],['this week',x=>!x.done&&x.due>t0&&x.due<=wk],['later',x=>!x.done&&x.due>wk],['no date',x=>!x.done&&!x.due]];
+ const tags=[`${open.length} to do`,over.length?`${over.length} overdue`:'',`${open.filter(x=>x.due===t0).length} today`,`${S.todos.filter(x=>x.done&&(x.doneAt||'').slice(0,10)>=addD(t0,-7)).length} done this week`];
+ const shootsWith=[...new Set(S.todos.map(x=>x.shoot).filter(id=>id&&SH(id)))];
+ const done=base.filter(x=>x.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
+ // upcoming shoot prep left
+ const prep=S.shoots.filter(s=>s.date&&s.date>=t0&&daysTo(s.date)<=14).map(s=>[s,s.checks.filter(c=>!c.c)]).filter(x=>x[1].length);
+ return pbanner('todo',tags)+`<div class="panel" style="margin-top:16px"><div class="tdadd"><input class="search" id="tdadd" placeholder="add a to-do + enter" data-key="tdadd"><input type="date" class="sel" id="tdadd-due" style="padding:8px 12px"><select class="sel" id="tdadd-cat" style="padding:8px 12px">${opts(TODOCATS,f.c==='all'?'':f.c,'category')}</select><select class="sel" id="tdadd-shoot" style="padding:8px 12px">${opts([...S.shoots].sort((a,b)=>(b.date||'9').localeCompare(a.date||'9')).map(s=>[s.id,s.name||'untitled shoot']),f.s==='all'?'':f.s,'shoot')}</select></div></div>
+ <div class="bar">${chips('todo','c',['all',...TODOCATS])}</div>
+ ${shootsWith.length?`<div class="bar" style="margin-top:-6px">${chips('todo','s',['all',...shootsWith],v=>v==='all'?'every shoot':(SH(v).name||'untitled shoot'))}</div>`:''}
+ <div class="cols"><div class="colw">${groups.map(([n,fn])=>{const a=base.filter(fn).sort(tdSort);return a.length?`<div class="panel"><div class="row"><div class="ph2" style="flex:1">${n}</div><span class="mini ${n==='overdue'?'r':n==='today'?'g':''}">${a.length}</span></div><div style="margin-top:6px">${a.map(x=>tdRow(x)).join('')}</div></div>`:''}).join('')||(base.length?'':empty(S.todos.length?'nothing in this filter':'nothing to do yet'))}
+ ${!base.some(x=>!x.done)&&base.length?empty('all done'):''}</div>
+ <div class="colw">${prep.length?`<div class="panel"><div class="ph2" style="margin-bottom:4px">shoot prep left</div><div class="sub">next two weeks</div>${prep.map(([s,c])=>`<div class="up" data-act="oshoot" data-id="${s.id}"><i class="dot" style="background:${TC(s.type)};width:12px;height:12px"></i><div style="flex:1;min-width:0"><div class="ut">${esc(s.name||'untitled shoot')}</div><div class="cm">${esc(c.map(x=>x.t).slice(0,3).join(' · '))}${c.length>3?` +${c.length-3}`:''}</div></div><span class="mini g">${when(s.date)}</span></div>`).join('')}</div>`:''}
+ ${done.length?`<div class="panel"><div class="row"><div class="ph2" style="flex:1">done</div><span class="mini e">${done.length}</span>${F.todo.d?'':''}<button class="pill" data-act="tdshow">${F.todo.d?'hide':'show'}</button></div>${F.todo.d?`<div style="margin-top:6px">${done.slice(0,40).map(x=>tdRow(x)).join('')}</div><div class="row" style="margin-top:10px"><button class="btn danger sm" data-act="tdclear">clear done</button></div>`:''}</div>`:''}</div></div>`;
+};
 PG.money=()=>{
  const yrs=[...new Set([new Date().getFullYear(),...S.shoots.filter(s=>s.date).map(s=>pd(s.date).getFullYear())])].sort((a,b)=>b-a);
  const ys=S.shoots.filter(s=>s.date&&pd(s.date).getFullYear()===MYEAR).sort((a,b)=>b.date.localeCompare(a.date));
@@ -616,6 +651,7 @@ TABP.overview=(s,sn,ln)=>`<div class="cols">
    <div class="row wr" style="margin:12px 0"><a class="btn ghost sm" href="https://forecast.weather.gov/MapClick.php?lat=${LAT}&lon=${LNG}" target="_blank" rel="noopener">forecast ↗</a>${s.date&&daysTo(s.date)>=0&&daysTo(s.date)<=7?'<span class="mini g">forecast is ready for this date</span>':''}</div>
    <div class="f" style="margin:0"><label>rain plan</label>${sfArea(s,'rain','if it rains we…')}</div></div>
   <div class="panel"><div class="row"><div class="ph2" style="flex:1">prep checklist</div><span class="mini e">${s.checks.filter(c=>c.c).length}/${s.checks.length}</span></div><div style="margin-top:8px">${rowsList(s,'checks','+ add a to-do')}</div></div>
+  <div class="panel"><div class="row"><div class="ph2" style="flex:1">to do</div>${(()=>{const t=S.todos.filter(x=>x.shoot===s.id);return t.length?`<span class="mini e">${t.filter(x=>x.done).length}/${t.length}</span>`:''})()}</div><div style="margin-top:8px">${S.todos.filter(x=>x.shoot===s.id).sort(tdSort).map(x=>tdRow(x,1)).join('')}</div><input class="addi" id="tdadd-shoot" placeholder="+ add a to-do for this shoot (enter)" data-key="tdadd" data-shoot="${s.id}"></div>
  </div></div>`;
 TABP.call=(s)=>{const rows=s.crew.map(c=>{const p=S.crew.find(x=>x.id===c.who)||{};const ph=(p.photos||[])[0];return`<div class="crewr"><div class="av" style="${ph?`background-image:url('${esc(ph)}')`:''}">${ph?'':esc((p.name||'?').slice(0,1))}</div><div class="cn2"><b data-act="open" data-kind="crew" data-id="${p.id||''}" style="cursor:pointer">${esc(p.name||'removed person')}</b><input class="in" style="padding:5px 9px;font-size:12px;margin-top:4px;max-width:200px" id="cr-${c.id}" value="${esc(c.role||p.role||'')}" data-in="sr" data-a="crew" data-k="role" data-id="${c.id}" placeholder="role"></div><input class="in" type="time" style="width:118px" id="ct-${c.id}" value="${esc(c.call||'')}" data-in="sr" data-a="crew" data-k="call" data-id="${c.id}">${tel(p.phone).length>=7?`<a class="btn sm" href="sms:${esc(tel(p.phone))}">text</a><a class="btn sm ghost" href="tel:${esc(tel(p.phone))}">call</a>`:''}<button class="x" data-act="srx" data-a="crew" data-id="${c.id}">×</button></div>`}).join('');
  return`<div class="cols"><div class="colw"><div class="panel"><div class="ph2" style="margin-bottom:6px">who's on set</div><div class="sub">call time per person</div>${rows||'<div class="cm" style="padding:6px 0">nobody added yet</div>'}
@@ -843,6 +879,11 @@ const ACT={
   ['shots','looks','checks','pack','timeline','crew','costs'].forEach(a=>c[a]=c[a].map(r=>{const n=uid();ids[r.id]=n;const o={...r,id:n};delete o.ref;if('c' in o)o.c=false;return o}));c.shots.forEach(x=>{if(x.look)x.look=ids[x.look]||''});
   ['selects','due','delivered','files','learned','worked','settings','notes'].forEach(k=>c[k]='');c.paid=false;S.shoots.unshift(c);SID=c.id;TAB='overview';touch();toast('duplicated')},
  /* creating days */
+ tdck(el){const x=S.todos.find(y=>y.id===el.dataset.id);if(x){x.done=!x.done;x.doneAt=x.done?new Date().toISOString():'';touch()}},
+ tdst(el){const x=S.todos.find(y=>y.id===el.dataset.id);if(x){x.star=!x.star;touch()}},
+ tdx(el){S.todos=S.todos.filter(y=>y.id!==el.dataset.id);touch()},
+ tdshow(){F.todo.d=!F.todo.d;render()},
+ tdclear(){if(!confirm('clear all done to-dos?'))return;S.todos=S.todos.filter(x=>!x.done);touch()},
  dck(el){const d=S.days.find(x=>x.id===el.dataset.id);if(d){d.done=!d.done;touch();if(d.done)toast('nice work')}},
  /* film */
  rollst(el){const r=S.rolls.find(x=>x.id===el.dataset.id);if(!r)return;const o=ROLLST.map(x=>x[0]);r.status=o[(o.indexOf(r.status)+1)%o.length];if(r.status==='lab'&&!r.dropped)r.dropped=today();touch()},
@@ -889,6 +930,7 @@ document.addEventListener('input',e=>{
  if(k==='q'){F[t.dataset.pg].q=t.value;render()}
  else if(k==='sf'){const s=cur();if(s){s[t.dataset.k]=t.value;touch(re)}}
  else if(k==='sr'){const r=rowOf(t.dataset.a,t.dataset.id);if(r){r[t.dataset.k]=t.value;touch(false)}}
+ else if(k==='td'){const x=S.todos.find(y=>y.id===t.dataset.id);if(x){x.t=t.value;touch(false)}}
  else if(k==='gname'){const g=S.gear.find(x=>x.id===t.dataset.id);if(g){g.name=t.value;touch(false)}}
 });
 document.addEventListener('change',async e=>{
@@ -904,6 +946,7 @@ document.addEventListener('change',async e=>{
  if(k==='locpick'){if(!t.value)return;const s=cur();if(!s.locs.includes(t.value))s.locs.push(t.value);touch();return}
  if(k==='crewpick'){if(!t.value)return;const s=cur(),p=S.crew.find(x=>x.id===t.value);s.crew.push({id:uid(),who:t.value,call:s.call||'',role:(p&&p.role)||''});touch();return}
  if(k==='rollpick'){const r=S.rolls.find(x=>x.id===t.value);if(r){r.shoot=SID;touch()}return}
+ if(k==='tdc'){const x=S.todos.find(y=>y.id===t.dataset.id);if(x){x[t.dataset.k]=t.value;touch()}return}
  if(k==='gcat'){const g=S.gear.find(x=>x.id===t.dataset.id);if(g){g.cat=t.value;touch()}return}
 });
 document.addEventListener('keydown',e=>{
@@ -914,6 +957,7 @@ document.addEventListener('keydown',e=>{
  const k=t.dataset.key;if(!k)return;
  const v=t.value.trim();if(!v)return;e.preventDefault();
  if(k==='sradd'){const s=cur(),a=t.dataset.a;s[a].push({id:uid(),...ROWDEF[a](),t:v});t.value='';touch();const n=$id('add-'+a);if(n)n.focus()}
+ if(k==='tdadd'){const sh=t.dataset.shoot;S.todos.unshift({id:uid(),created:Date.now(),t:v,done:false,star:false,due:sh?'':($id('tdadd-due')||{}).value||'',cat:sh?'prep':($id('tdadd-cat')||{}).value||'',shoot:sh||($id('tdadd-shoot')||{}).value||''});t.value='';touch();const n=$id(t.id);if(n)n.focus()}
  if(k==='gadd'){S.gear.push({id:uid(),name:v,cat:($id('gaddc')||{}).value||'misc'});t.value='';touch();const n=$id('gadd');if(n)n.focus()}
  if(k==='efladd'&&ED){const a=ED.d[t.dataset.k]=Array.isArray(ED.d[t.dataset.k])?ED.d[t.dataset.k]:[];a.push({id:uid(),t:v,c:false});t.value='';renderEd();const n=$id('efa-'+t.dataset.k);if(n)n.focus()}
 });
