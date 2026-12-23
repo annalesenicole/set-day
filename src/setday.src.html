@@ -413,10 +413,10 @@ const SEED_KITS=[
 ];
 
 function seed(){const gear=SEED_GEAR.map(([name,cat])=>({id:uid(),name,cat}));const gid=n=>(gear.find(g=>g.name===n)||{}).id;
- return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],pagebg:{},
+ return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],locLinks:[],pagebg:{},
  types:SEED_TYPES.map(([n,c])=>({n,c})),vibes:[...SEED_VIBES],banners:{}}}
 function norm(d){const s=seed();if(!d||typeof d!=='object')return s;const A=k=>Array.isArray(d[k])?d[k]:s[k],O=k=>d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?d[k]:s[k];
- const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),pagebg:O('pagebg'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
+ const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),locLinks:A('locLinks'),pagebg:O('pagebg'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
  out.types=out.types.map(t=>({...t,c:OLDCOL[String(t.c||'').toLowerCase()]||t.c}));out.shoots=out.shoots.map(normShoot);return out}
 function newShoot(o={}){return normShoot({id:uid(),created:Date.now(),name:'',date:'',call:'',wrap:'',type:'personal',status:'planning',checks:SEED_CHECKS.map(t=>({id:uid(),t,c:false})),...o})}
 function normShoot(x){const arr=['photos','locs','crew','timeline','shots','looks','pack','checks','costs','frames'];const o={...x};arr.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['name','date','call','wrap','client','concept','mood','rain','kit','rate','due','delivered','selects','files','learned','worked','settings','notes'].forEach(k=>{if(o[k]==null)o[k]=''});if(!o.type)o.type='personal';if(!o.status)o.status='planning';return o}
@@ -511,6 +511,8 @@ function cover(x,extra='',img,bg){const ph=img!==undefined?img:(x.photos||[])[0]
 const empty=(t='nothing here yet')=>`<div class="empty"><div class="print" style="background-image:url('${IMG(EMPTYIMG[VIEW]||'clip')}')"></div>${t}</div>`;
 const chips=(pg,k,list,lab=x=>x)=>list.map(v=>`<button class="pill ${F[pg][k]===v?'on':''}" data-act="f" data-pg="${pg}" data-k="${k}" data-v="${esc(v)}">${esc(lab(v))}</button>`).join('');
 const opts=(list,v,blank='—')=>`${blank!==null?`<option value="">${blank}</option>`:''}${list.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}" ${String(v)===String(val)?'selected':''}>${esc(lab)}</option>`}).join('')}`;
+const fixUrl=u=>{u=String(u||'').trim();if(!u)return'';return/^[a-z]+:\/\//i.test(u)?u:'https://'+u};
+const dom=u=>{try{return new URL(fixUrl(u)).hostname.replace(/^www\./,'')}catch(e){return''}};
 const mapUrl=a=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`;
 const dirUrl=a=>`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a)}&travelmode=transit`;
 const tel=p=>String(p||'').replace(/[^\d+]/g,'');
@@ -569,13 +571,16 @@ PG.days=()=>{
 };
 
 /* 04 locations */
+function locLinksHtml(ll){return`<div class="mh">links</div><div class="panel"><div class="tdadd"><input class="search" id="lladd" placeholder="paste a link + enter — ig post, peerspace, maps pin…" data-key="lladd"><input class="search" style="max-width:240px" id="lladd-t" placeholder="name (optional)" data-key="lladd"></div>
+ ${ll.length?`<div style="margin-top:8px">${ll.map(x=>`<div class="td"><div class="can" style="background:var(--chip);color:var(--ink);font-size:10px;width:40px;height:40px;text-transform:none;overflow:hidden">${esc((dom(x.url)||'link').split('.')[0].slice(0,6))}</div><div class="sb"><input class="in" style="padding:6px 10px;font-weight:700;border-color:transparent;background:transparent" id="llt-${x.id}" value="${esc(x.title||'')}" placeholder="${esc(dom(x.url)||'link')}" data-in="ll" data-k="title" data-id="${x.id}"><input class="in" style="padding:6px 10px;font-size:13px;border-color:transparent;background:transparent" id="lln-${x.id}" value="${esc(x.note||'')}" placeholder="note — vibe, best light, who posted it" data-in="ll" data-k="note" data-id="${x.id}"><div class="row wr" style="gap:6px;padding-left:10px"><a class="mini" href="${esc(fixUrl(x.url))}" target="_blank" rel="noopener">${esc(dom(x.url)||'open')} ↗</a><button class="mini e" data-act="ll2loc" data-id="${x.id}">→ make a location</button></div></div><button class="x" data-act="llx" data-id="${x.id}">×</button></div>`).join('')}</div>`:'<div class="cm" style="padding:10px 2px 2px">nothing saved yet</div>'}</div>`}
 PG.locs=()=>{
  const f=F.locs;const l=S.locs.filter(x=>(f.v==='all'||(f.v==='starred'?x.star:(x.vibes||[]).includes(f.v)))&&match(x,f.q)).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||(b.created||0)-(a.created||0));
  const used=id=>S.shoots.filter(s=>s.locs.includes(id)).length;
- const tags=[pl(S.locs.length,'location'),`${S.locs.filter(x=>x.star).length} favorites`,`${S.locs.filter(x=>used(x.id)).length} shot at`];
+ const tags=[pl(S.locs.length,'location'),`${S.locs.filter(x=>x.star).length} favorites`,`${S.locs.filter(x=>used(x.id)).length} shot at`,S.locLinks.length?pl(S.locLinks.length,'saved link'):''];
+ const ll=S.locLinks.filter(x=>match(x,f.q)).sort((a,b)=>(b.created||0)-(a.created||0));
  return pbanner('locs',tags)+`<div class="bar"><button class="btn p" data-act="new" data-kind="loc">+ location</button><input class="search" id="q-locs" placeholder="search name, address, notes" value="${esc(f.q)}" data-in="q" data-pg="locs"></div>
  <div class="bar" style="margin-top:-6px">${chips('locs','v',['all','starred',...S.vibes])}<button class="pill" data-act="vibeadd">+ vibe</button></div>`+
- (l.length?`<div class="grid">${l.map(x=>`<div class="card" data-act="open" data-kind="loc" data-id="${x.id}">${cover(x,`${x.setting?`<span class="mini solid">${esc(x.setting)}</span>`:'<span></span>'}${x.star?'<span class="mini lime">★</span>':''}`)}<div class="cb">${x.address?`<div class="cm">${esc(x.address)}</div>`:''}${x.light?`<div class="cx">☀ ${esc(x.light)}</div>`:''}<div class="crow">${(x.vibes||[]).slice(0,3).map(v=>`<span class="mini e">${esc(v)}</span>`).join('')}${x.permit==='needed'?'<span class="mini r">permit</span>':''}${x.cost?`<span class="mini g">${esc(x.cost)}</span>`:''}${used(x.id)?`<span class="mini">${pl(used(x.id),'shoot')}</span>`:''}</div></div></div>`).join('')}</div>`:empty(S.locs.length?'no locations match':'save spots you find'));
+ (l.length?`<div class="grid">${l.map(x=>`<div class="card" data-act="open" data-kind="loc" data-id="${x.id}">${cover(x,`${x.setting?`<span class="mini solid">${esc(x.setting)}</span>`:'<span></span>'}${x.star?'<span class="mini lime">★</span>':''}`)}<div class="cb">${x.address?`<div class="cm">${esc(x.address)}</div>`:''}${x.light?`<div class="cx">☀ ${esc(x.light)}</div>`:''}<div class="crow">${(x.vibes||[]).slice(0,3).map(v=>`<span class="mini e">${esc(v)}</span>`).join('')}${x.permit==='needed'?'<span class="mini r">permit</span>':''}${x.cost?`<span class="mini g">${esc(x.cost)}</span>`:''}${used(x.id)?`<span class="mini">${pl(used(x.id),'shoot')}</span>`:''}${(x.links||[]).length?`<span class="mini">${pl(x.links.length,'link')}</span>`:''}</div></div></div>`).join('')}</div>`:empty(S.locs.length?'no locations match':'save spots you find'))+locLinksHtml(ll);
 };
 
 /* 05 gear bag */
@@ -677,7 +682,7 @@ TABP.overview=(s,sn,ln)=>`<div class="cols">
   <div class="row" style="justify-content:space-between;margin-top:6px"><button class="btn danger" data-act="delshoot">delete shoot</button><button class="btn ghost" data-act="dupshoot">duplicate</button></div></div></div>
  <div class="colw">
   <div class="panel"><div class="ph2" style="margin-bottom:10px">location</div>
-   ${ln.map(l=>`<div class="lcard2"><div class="lt2" style="background:${l.photos&&l.photos[0]?`url('${esc(l.photos[0])}') center/cover`:coverCol(l.id)}"></div><div style="flex:1;min-width:0"><b data-act="open" data-kind="loc" data-id="${l.id}" style="cursor:pointer">${esc(l.name||'location')}</b><div class="cm">${esc(l.address||'')}</div>${l.light?`<div class="cm">☀ ${esc(l.light)}</div>`:''}<div class="row wr" style="margin-top:6px">${l.address?`<a class="mini" href="${esc(mapUrl(l.address))}" target="_blank" rel="noopener">map ↗</a><a class="mini" href="${esc(dirUrl(l.address))}" target="_blank" rel="noopener">directions ↗</a>`:''}${l.permit==='needed'?'<span class="mini r">permit needed</span>':''}</div></div><button class="x" data-act="locx" data-id="${l.id}">×</button></div>`).join('')}
+   ${ln.map(l=>`<div class="lcard2"><div class="lt2" style="background:${l.photos&&l.photos[0]?`url('${esc(l.photos[0])}') center/cover`:coverCol(l.id)}"></div><div style="flex:1;min-width:0"><b data-act="open" data-kind="loc" data-id="${l.id}" style="cursor:pointer">${esc(l.name||'location')}</b><div class="cm">${esc(l.address||'')}</div>${l.light?`<div class="cm">☀ ${esc(l.light)}</div>`:''}<div class="row wr" style="margin-top:6px">${l.address?`<a class="mini" href="${esc(mapUrl(l.address))}" target="_blank" rel="noopener">map ↗</a><a class="mini" href="${esc(dirUrl(l.address))}" target="_blank" rel="noopener">directions ↗</a>`:''}${l.permit==='needed'?'<span class="mini r">permit needed</span>':''}${(l.links||[]).map(k=>`<a class="mini" href="${esc(fixUrl(k.url))}" target="_blank" rel="noopener">${esc(k.t||dom(k.url)||'link')} ↗</a>`).join('')}</div></div><button class="x" data-act="locx" data-id="${l.id}">×</button></div>`).join('')}
    <div class="row wr" style="margin-top:10px"><select class="sel" style="max-width:220px" data-ch="locpick"><option value="">+ add a saved location</option>${S.locs.filter(l=>!s.locs.includes(l.id)).map(l=>`<option value="${l.id}">${esc(l.name||'location')}</option>`).join('')}</select><button class="btn sm ghost" data-act="newatt" data-kind="loc">+ new location</button></div></div>
   <div class="panel"><div class="ph2" style="margin-bottom:10px">light + weather</div>
    ${sn?`<div class="sun"><div><span>sunrise</span><b>${tm(sn.rise)}</b></div><div class="gh"><span>golden am</span><b>${tm(sn.rise)}–${tm(sn.amEnd)}</b></div><div class="gh"><span>golden pm</span><b>${tm(sn.pmStart)}</b></div><div><span>sunset</span><b>${tm(sn.set)}</b></div><div class="bh"><span>blue hour</span><b>${tm(sn.set)}–${tm(sn.blue)}</b></div></div><div class="cm" style="margin-top:8px">times for nyc</div>`:'<div class="cm">add a date to see sunrise, golden hour + sunset</div>'}
@@ -775,6 +780,7 @@ const LOCF=[
  {k:'crowd',t:'seg',l:'how busy',o:[['quiet','quiet'],['some','some people'],['busy','busy']]},
  {k:'power',t:'seg',l:'power outlets',o:[['yes','yes'],['no','no']],h:1},{k:'bathroom',t:'seg',l:'bathroom nearby',o:[['yes','yes'],['no','no']],h:1},
  {k:'transit',t:'text',l:'getting there',ph:'e.g. f train to york st'},
+ {k:'links',t:'links',l:'links',ph:'paste a link + enter'},
  {k:'notes',t:'area',l:'notes'},
  {k:'star',t:'bool',l:'favorite'},
 ];
@@ -833,6 +839,7 @@ function fieldHtml(f){
  case'maplinks':return(v||'').trim()?`<div class="row wr" style="margin:-6px 0 14px"><a class="mini" href="${esc(mapUrl(v))}" target="_blank" rel="noopener">open in maps ↗</a><a class="mini" href="${esc(dirUrl(v))}" target="_blank" rel="noopener">directions ↗</a></div>`:'';
  case'vibes':{const a=Array.isArray(v)?v:[];return wrap(`<div class="seg">${[...new Set([...S.vibes,...a])].map(x=>`<button class="pill ${a.includes(x)?'on':''}" data-act="efvibe" data-v="${esc(x)}">${esc(x)}</button>`).join('')}<button class="pill" data-act="vibeadd" data-ed="1">+ vibe</button></div>`)}
  case'gearpick':{const a=Array.isArray(v)?v:[];return wrap(GCATS.map(c=>{const g=S.gear.filter(x=>(GCATS.includes(x.cat)?x.cat:'misc')===c);return g.length?`<div class="sub" style="margin-top:8px">${c}</div><div class="seg">${g.map(x=>`<button class="pill ${a.includes(x.id)?'on':''}" data-act="efgear" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>`:''}).join('')||'<div class="cm">add gear on the gear bag page first</div>')}
+ case'links':{const a=Array.isArray(v)?v:[];return wrap(a.map(i=>`<div class="it" style="align-items:center"><input class="in" style="padding:7px 10px;font-size:14px;flex:1" id="eflk-${i.id}" value="${esc(i.t||'')}" placeholder="${esc(dom(i.url)||'label')}" data-eflk="${f.k}" data-id="${i.id}"><a class="mini" href="${esc(fixUrl(i.url))}" target="_blank" rel="noopener">${esc(dom(i.url)||'open')} ↗</a><button class="x" data-act="eflx" data-k="${f.k}" data-id="${i.id}">×</button></div>`).join('')+`<input class="addi" id="efa-${f.k}" placeholder="${esc(f.ph)}" data-key="efladd" data-k="${f.k}" data-link="1">`)}
  case'checks':case'lines':{const a=Array.isArray(v)?v:[];const ck=f.t==='checks';return wrap(a.map(i=>`<div class="it ${ck&&i.c?'done':''}">${ck?`<button class="ck ${i.c?'on':''}" data-act="efck" data-k="${f.k}" data-id="${i.id}">✓</button>`:''}<textarea class="itx" rows="1" id="efl-${i.id}" data-efl="${f.k}" data-id="${i.id}">${esc(i.t)}</textarea><button class="x" data-act="eflx" data-k="${f.k}" data-id="${i.id}">×</button></div>`).join('')+`<input class="addi" id="efa-${f.k}" placeholder="${esc(f.ph||'+ add')}" data-key="efladd" data-k="${f.k}">`)}
  case'photos':return wrap(`<div class="ph">${d.photos.map((u,i)=>`<div class="t ${i===0&&d.photos.length>1?'c':''}" style="background-image:url('${esc(u)}')"><button data-act="efphx" data-i="${i}">×</button>${i>0?`<button class="mk" data-act="efcover" data-i="${i}">cover</button>`:''}</div>`).join('')}<label class="add">+ photos<input type="file" accept="image/*" multiple hidden data-ch="efph"></label></div><div class="row" style="margin-top:8px"><input class="in" id="ef-phlink" placeholder="or paste an image link"><button class="btn ghost" data-act="efphlink">add</button></div>`);
  }return'';
@@ -851,6 +858,7 @@ function closeEd(save){
  if(!ED){if($('#modal').classList.contains('on'))closeModal();return}const e=ED;
  if(save){const arr=KINDS[e.kind].arr(),i=arr.findIndex(x=>x.id===e.d.id);const qty=+e.d.qty||1;delete e.d.qty;
   if(i>=0)arr[i]=e.d;else{arr.unshift(e.d);if(e.kind==='roll')for(let n=1;n<qty;n++)arr.unshift({...JSON.parse(JSON.stringify(e.d)),id:uid(),created:Date.now()+n})}
+  if(e.d.fromLink){S.locLinks=S.locLinks.filter(x=>x.id!==e.d.fromLink);delete e.d.fromLink}
   e.orig.filter(u=>!e.d.photos.includes(u)).forEach(delPhoto);
   if(e.attach){const s=SH(e.attach);if(s){if(e.kind==='loc'&&!s.locs.includes(e.d.id))s.locs.push(e.d.id);if(e.kind==='crew'&&!s.crew.some(c=>c.who===e.d.id))s.crew.push({id:uid(),who:e.d.id,call:'',role:e.d.role||''})}}}
  else e.added.filter(u=>!e.orig.includes(u)).forEach(delPhoto);
@@ -916,6 +924,8 @@ const ACT={
   ['shots','looks','checks','pack','timeline','crew','costs'].forEach(a=>c[a]=c[a].map(r=>{const n=uid();ids[r.id]=n;const o={...r,id:n};delete o.ref;if('c' in o)o.c=false;return o}));c.shots.forEach(x=>{if(x.look)x.look=ids[x.look]||''});
   ['selects','due','delivered','files','learned','worked','settings','notes'].forEach(k=>c[k]='');c.paid=false;S.shoots.unshift(c);SID=c.id;TAB='overview';touch();toast('duplicated')},
  /* creating days */
+ llx(el){S.locLinks=S.locLinks.filter(x=>x.id!==el.dataset.id);touch()},
+ ll2loc(el){const x=S.locLinks.find(y=>y.id===el.dataset.id);if(!x)return;openEd('loc',null,{vibes:[],name:x.title||'',notes:x.note||'',links:[{id:uid(),t:x.title||'',url:x.url}],fromLink:x.id})},
  tdck(el){const x=S.todos.find(y=>y.id===el.dataset.id);if(x){x.done=!x.done;x.doneAt=x.done?new Date().toISOString():'';touch()}},
  tdst(el){const x=S.todos.find(y=>y.id===el.dataset.id);if(x){x.star=!x.star;touch()}},
  tdx(el){S.todos=S.todos.filter(y=>y.id!==el.dataset.id);touch()},
@@ -963,12 +973,14 @@ document.addEventListener('input',e=>{
  if(t.dataset.bz){const k=t.dataset.bz,b=S.banners[k]=S.banners[k]||{};b[t.dataset.f]=+t.value;bApply(k);touch(false);return}
  if(t.tagName==='TEXTAREA'&&t.classList.contains('itx')){t.style.height='0';t.style.height=t.scrollHeight+'px'}
  if(t.dataset.ef&&ED){ED.d[t.dataset.ef]=t.value;if(t.dataset.ef==='address'){clearTimeout(renderEd.t);renderEd.t=setTimeout(renderEd,600)}return}
+ if(t.dataset.eflk&&ED){const i=(ED.d[t.dataset.eflk]||[]).find(x=>x.id===t.dataset.id);if(i)i.t=t.value;return}
  if(t.dataset.efl&&ED){const i=(ED.d[t.dataset.efl]||[]).find(x=>x.id===t.dataset.id);if(i)i.t=t.value;return}
  const k=t.dataset.in;if(!k)return;
  const re=t.type==='date'||t.type==='time';
  if(k==='q'){F[t.dataset.pg].q=t.value;render()}
  else if(k==='sf'){const s=cur();if(s){s[t.dataset.k]=t.value;touch(re)}}
  else if(k==='sr'){const r=rowOf(t.dataset.a,t.dataset.id);if(r){r[t.dataset.k]=t.value;touch(false)}}
+ else if(k==='ll'){const x=S.locLinks.find(y=>y.id===t.dataset.id);if(x){x[t.dataset.k]=t.value;touch(false)}}
  else if(k==='td'){const x=S.todos.find(y=>y.id===t.dataset.id);if(x){x.t=t.value;touch(false)}}
  else if(k==='gname'){const g=S.gear.find(x=>x.id===t.dataset.id);if(g){g.name=t.value;touch(false)}}
 });
@@ -998,9 +1010,10 @@ document.addEventListener('keydown',e=>{
  const v=t.value.trim();if(!v)return;e.preventDefault();
  if(k==='sradd'){const s=cur(),a=t.dataset.a;s[a].push({id:uid(),...ROWDEF[a](),t:v});t.value='';touch();const n=$id('add-'+a);if(n)n.focus()}
  if(k==='pchex'){const h=v.startsWith('#')?v:'#'+v;if(!/^#[0-9a-f]{6}$/i.test(h))return toast('use a 6-digit hex like #f3f1ec');(S.pagebg=S.pagebg||{})[t.dataset.p]=h.toLowerCase();touch();return}
+ if(k==='lladd'){const u=$id('lladd'),n=$id('lladd-t'),url=(u.value||'').trim();if(!url){if(u)u.focus();return}S.locLinks.unshift({id:uid(),created:Date.now(),url:fixUrl(url),title:(n.value||'').trim(),note:''});u.value='';n.value='';touch();const f2=$id('lladd');if(f2)f2.focus();return}
  if(k==='tdadd'){const sh=t.dataset.shoot;S.todos.unshift({id:uid(),created:Date.now(),t:v,done:false,star:false,due:sh?'':($id('tdadd-due')||{}).value||'',cat:sh?'prep':($id('tdadd-cat')||{}).value||'',shoot:sh||($id('tdadd-shoot')||{}).value||''});t.value='';touch();const n=$id(t.id);if(n)n.focus()}
  if(k==='gadd'){S.gear.push({id:uid(),name:v,cat:($id('gaddc')||{}).value||'misc'});t.value='';touch();const n=$id('gadd');if(n)n.focus()}
- if(k==='efladd'&&ED){const a=ED.d[t.dataset.k]=Array.isArray(ED.d[t.dataset.k])?ED.d[t.dataset.k]:[];a.push({id:uid(),t:v,c:false});t.value='';renderEd();const n=$id('efa-'+t.dataset.k);if(n)n.focus()}
+ if(k==='efladd'&&ED){const a=ED.d[t.dataset.k]=Array.isArray(ED.d[t.dataset.k])?ED.d[t.dataset.k]:[];a.push(t.dataset.link?{id:uid(),t:'',url:fixUrl(v)}:{id:uid(),t:v,c:false});t.value='';renderEd();const n=$id('efa-'+t.dataset.k);if(n)n.focus()}
 });
 document.addEventListener('paste',async e=>{if(!ED||!KINDS[ED.kind].fields.some(f=>f.t==='photos'))return;const fs=[...(e.clipboardData||{}).files||[]].filter(f=>/^image\//.test(f.type));if(!fs.length)return;e.preventDefault();const e0=ED,us=await upMany(fs);if(ED!==e0)return us.forEach(delPhoto);ED.d.photos.push(...us);ED.added.push(...us);renderEd()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(DIRTY){clearTimeout(saveT);push()}}else safePull()});
