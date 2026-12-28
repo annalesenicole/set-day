@@ -322,7 +322,7 @@ select.in{appearance:none;-webkit-appearance:none}
 <div id="toast"></div>
 <div class="grain"></div>
 <script>
-const BUILD='dec 28 · 16:31';
+const BUILD='dec 28 · 17:06';
 const KEY='setday_state_v1',TK='setday_token',THK='setday_theme';
 const $=s=>document.querySelector(s);
 const $id=s=>document.getElementById(s);
@@ -551,7 +551,7 @@ function gAddUrl(s){if(!s.date)return'';const st=(d,m)=>{const [y,mo,da]=d.split
  return'https://calendar.google.com/calendar/render?'+q.toString()}
 function gRow(e){const d=new Date(e.allDay?e.start+'T12:00':e.start);return`<a class="up" href="https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}" target="_blank" rel="noopener"><i class="dot" style="border:2px dashed ${gcCol()};background:transparent;width:12px;height:12px"></i><div style="flex:1;min-width:0"><div class="ut">${esc(e.title)}</div><div class="cm">${esc([e.allDay?'all day':`${gtm(e.start)} – ${gtm(e.end)}`,e.location,'google'].filter(Boolean).join(' · '))}</div></div></a>`}
 let GS={configured:false,connected:false,email:'',last_sync:null,last_error:null,busy:false,err:'',at:0};
-async function gsStatus(force){if(MODE!=='cloud'||!TOKEN)return;if(!force&&Date.now()-GS.at<60e3)return;GS.at=Date.now();try{const r=await api('gsync');GS={...GS,...r,err:''}}catch(e){}if(VIEW==='cal'&&!document.activeElement.matches('input,textarea'))render()}
+async function gsStatus(force){if(MODE!=='cloud'||!TOKEN)return;if(!force&&Date.now()-GS.at<(GS.connected?60e3:8e3))return;GS.at=Date.now();try{const was=GS.connected;const r=await api('gsync');GS={...GS,...r,err:''};if(!was&&GS.connected&&GS.at)toast('google connected')}catch(e){}if(VIEW==='cal'&&!document.activeElement.matches('input,textarea'))render()}
 let gsT=null;function gsSoon(){if(!GS.connected)return;clearTimeout(gsT);gsT=setTimeout(gsRun,2500)}
 async function gsRun(){if(MODE!=='cloud'||!GS.connected)return;if(DIRTY){gsSoon();return}GS.busy=true;try{const r=await api('gsync',{method:'POST'});GS={...GS,...r,busy:false,at:Date.now()}}catch(e){GS.busy=false;GS.last_error=e.message}if(VIEW==='cal'&&!document.activeElement.matches('input,textarea'))render()}
 function gcPanel(){setTimeout(()=>gsStatus(false),0);const g=S.gcal||{},cloud=MODE==='cloud',fu=feedUrl(),inc=S.feedInc||{};
@@ -1079,8 +1079,8 @@ document.addEventListener('keydown',e=>{
  if(k==='efladd'&&ED){const a=ED.d[t.dataset.k]=Array.isArray(ED.d[t.dataset.k])?ED.d[t.dataset.k]:[];a.push(t.dataset.link?{id:uid(),t:'',url:fixUrl(v)}:{id:uid(),t:v,c:false});t.value='';renderEd();const n=$id('efa-'+t.dataset.k);if(n)n.focus()}
 });
 document.addEventListener('paste',async e=>{if(!ED||!KINDS[ED.kind].fields.some(f=>f.t==='photos'))return;const fs=[...(e.clipboardData||{}).files||[]].filter(f=>/^image\//.test(f.type));if(!fs.length)return;e.preventDefault();const e0=ED,us=await upMany(fs);if(ED!==e0)return us.forEach(delPhoto);ED.d.photos.push(...us);ED.added.push(...us);renderEd()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(DIRTY){clearTimeout(saveT);push()}}else safePull()});
-window.addEventListener('focus',safePull);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(DIRTY){clearTimeout(saveT);push()}}else{safePull();gsStatus(true)}});
+window.addEventListener('focus',()=>{safePull();gsStatus(true)});
 window.addEventListener('resize',()=>{if(VIEW!=='home')autosize()});
 setInterval(()=>{if(VIEW==='dayof'&&!ED){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName)))render()}},60000);
 
