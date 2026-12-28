@@ -322,7 +322,7 @@ select.in{appearance:none;-webkit-appearance:none}
 <div id="toast"></div>
 <div class="grain"></div>
 <script>
-const BUILD='dec 28 · 16:14';
+const BUILD='dec 28 · 16:31';
 const KEY='setday_state_v1',TK='setday_token',THK='setday_theme';
 const $=s=>document.querySelector(s);
 const $id=s=>document.getElementById(s);
@@ -434,7 +434,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function saveCache(){try{localStorage.setItem(cacheKey(),JSON.stringify(S))}catch(e){if(MODE==='local')toast('storage full — remove some photos')}}
 function touch(re=true){S.updated=Date.now();saveCache();if(MODE==='cloud'){DIRTY=true;clearTimeout(saveT);saveT=setTimeout(push,1000)}if(re)render()}
 async function api(path,o={}){const r=await fetch('/api/'+path,{method:o.method||'GET',headers:{'content-type':'application/json',...(TOKEN?{authorization:'Bearer '+TOKEN}:{})},body:o.body?JSON.stringify(o.body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('error '+r.status));e.status=r.status;throw e}return j}
-async function push(){if(!DIRTY||MODE!=='cloud')return;DIRTY=false;try{await api('state',{method:'PUT',body:{data:S}})}catch(e){DIRTY=true;if(e.status===401)return logout('signed out');clearTimeout(saveT);saveT=setTimeout(push,5000)}}
+async function push(){if(!DIRTY||MODE!=='cloud')return;DIRTY=false;try{await api('state',{method:'PUT',body:{data:S}});gsSoon()}catch(e){DIRTY=true;if(e.status===401)return logout('signed out');clearTimeout(saveT);saveT=setTimeout(push,5000)}}
 async function pull(first){
  const r=await api('state');const d=r.data;
  if(first){let c=null;try{c=JSON.parse(localStorage.getItem(cacheKey())||'null')}catch(e){}
@@ -544,13 +544,17 @@ function gcOn(k){if(!gcShown())return[];return GC.events.filter(e=>e.allDay?(e.s
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 function feedUrl(){if(MODE!=='cloud'||!TOKEN||!S.feedKey)return'';return`${location.origin}/api/feed?u=${decodeTok(TOKEN).u}&k=${S.feedKey}`}
 function gAddUrl(s){if(!s.date)return'';const st=(d,m)=>{const [y,mo,da]=d.split('-').map(Number),t=new Date(Date.UTC(y,mo-1,da,0,m));return`${t.getUTCFullYear()}${pad(t.getUTCMonth()+1)}${pad(t.getUTCDate())}T${pad(t.getUTCHours())}${pad(t.getUTCMinutes())}00`};
- const hm=t=>{const [h,m]=String(t||'').split(':').map(Number);return isNaN(h)?null:h*60+(m||0)};const c=hm(s.call),w=hm(s.wrap);
+ const hm=t=>{if(!/^\d{1,2}:\d{2}/.test(String(t||'')))return null;const [h,m]=String(t).split(':').map(Number);return h*60+(m||0)};const c=hm(s.call),w=hm(s.wrap);
  const dates=c!=null?`${st(s.date,c)}/${st(s.date,w!=null?(w>c?w:w+1440):c+180)}`:`${s.date.replace(/-/g,'')}/${addD(s.date,1).replace(/-/g,'')}`;
  const l=s.locs.map(id=>S.locs.find(x=>x.id===id)).filter(Boolean)[0];
  const q=new URLSearchParams({action:'TEMPLATE',text:(s.kind&&s.kind!=='shooting'?s.kind:'shoot')+' · '+(s.name||'untitled'),dates,ctz:'America/New_York',details:callSheet(s).slice(0,1500),location:l?[l.name,l.address].filter(Boolean).join(', '):''});
  return'https://calendar.google.com/calendar/render?'+q.toString()}
 function gRow(e){const d=new Date(e.allDay?e.start+'T12:00':e.start);return`<a class="up" href="https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}" target="_blank" rel="noopener"><i class="dot" style="border:2px dashed ${gcCol()};background:transparent;width:12px;height:12px"></i><div style="flex:1;min-width:0"><div class="ut">${esc(e.title)}</div><div class="cm">${esc([e.allDay?'all day':`${gtm(e.start)} – ${gtm(e.end)}`,e.location,'google'].filter(Boolean).join(' · '))}</div></div></a>`}
-function gcPanel(){const g=S.gcal||{},cloud=MODE==='cloud',fu=feedUrl(),inc=S.feedInc||{};
+let GS={configured:false,connected:false,email:'',last_sync:null,last_error:null,busy:false,err:'',at:0};
+async function gsStatus(force){if(MODE!=='cloud'||!TOKEN)return;if(!force&&Date.now()-GS.at<60e3)return;GS.at=Date.now();try{const r=await api('gsync');GS={...GS,...r,err:''}}catch(e){}if(VIEW==='cal'&&!document.activeElement.matches('input,textarea'))render()}
+let gsT=null;function gsSoon(){if(!GS.connected)return;clearTimeout(gsT);gsT=setTimeout(gsRun,2500)}
+async function gsRun(){if(MODE!=='cloud'||!GS.connected)return;if(DIRTY){gsSoon();return}GS.busy=true;try{const r=await api('gsync',{method:'POST'});GS={...GS,...r,busy:false,at:Date.now()}}catch(e){GS.busy=false;GS.last_error=e.message}if(VIEW==='cal'&&!document.activeElement.matches('input,textarea'))render()}
+function gcPanel(){setTimeout(()=>gsStatus(false),0);const g=S.gcal||{},cloud=MODE==='cloud',fu=feedUrl(),inc=S.feedInc||{};
  return`<div class="mh">google calendar</div><div class="cols">
  <div class="panel"><div class="ph2" style="margin-bottom:8px">show google here</div>
   ${!cloud?'<div class="cm">works once set day is live on vercel</div>':g.url?`<div class="cm" style="margin-bottom:10px">${GC.err?`<span class="warn">${esc(GC.err)}</span>`:GC.busy?'syncing…':GC.at?`${esc(GC.name||'google calendar')} · ${pl(GC.events.length,'event')} · synced ${ago(GC.at)}`:'not synced yet'}</div>
@@ -559,11 +563,11 @@ function gcPanel(){const g=S.gcal||{},cloud=MODE==='cloud',fu=feedUrl(),inc=S.fe
   :`<div class="row"><input class="search" id="gcurl" type="password" autocomplete="off" placeholder="paste your secret address in ical format" data-key="gcsave"><button class="btn p" data-act="gcsave">connect</button></div>
   <ol class="steps"><li>open <b>google calendar</b> on a computer → <b>settings</b> (gear)</li><li>under <b>settings for my calendars</b>, click your calendar → <b>integrate calendar</b></li><li>copy <b>secret address in ical format</b> and paste it here</li></ol>`}</div>
  <div class="panel"><div class="ph2" style="margin-bottom:8px">put set day in google</div>
-  ${!cloud?'<div class="cm">works once set day is live on vercel</div>':fu?`<div class="row"><input class="search" readonly value="${esc(fu)}" id="feedurl"><button class="btn p" data-act="gccopy">copy</button></div>
-  <div class="seg" style="margin-top:10px">${[['shoots','shoots'],['days','creating days'],['todos','to-dos']].map(([k,t])=>`<button class="pill ${inc[k]!==false?'on':''}" data-act="feedinc" data-v="${k}">${t}</button>`).join('')}</div>
-  <ol class="steps"><li>copy the link</li><li>in <b>google calendar</b> on a computer: <b>other calendars +</b> → <b>from url</b></li><li>paste → <b>add calendar</b>. google refreshes it every few hours</li></ol>
-  <div class="row" style="margin-top:10px"><button class="pill" data-act="gcnewkey">make a new link</button></div>`
-  :`<div class="cm" style="margin-bottom:10px">a private link with your shoots, creating days and to-dos</div><button class="btn p" data-act="gcmake">make my calendar link</button>`}</div></div>`}
+  ${!cloud?'<div class="cm">works once set day is live on vercel</div>':GS.connected?`<div class="cm" style="margin-bottom:10px">${GS.last_error?`<span class="warn">${esc(GS.last_error)}</span>`:GS.busy?'syncing to google…':`syncing to <b>${esc(GS.email||'your google account')}</b> · "set day" calendar${GS.last_sync?' · synced '+ago(new Date(GS.last_sync).getTime()):''}`}</div>
+  <div class="row wr"><button class="btn p sm" data-act="gssync">sync now</button><button class="btn danger sm" data-act="gsx">disconnect</button></div>
+  <div class="seg" style="margin-top:10px">${[['shoots','shoots + days'],['days','creating days page'],['todos','to-dos']].map(([k,t])=>`<button class="pill ${inc[k]!==false?'on':''}" data-act="feedinc" data-v="${k}">${t}</button>`).join('')}</div>`
+  :`<div class="cm" style="margin-bottom:10px">every date you add or change shows up in google within seconds, in its own "set day" calendar</div><button class="btn p" data-act="gsconnect">connect google</button>${GS.err?`<div class="setup" style="color:var(--red);margin-top:10px">${esc(GS.err)}</div>`:''}`}
+  ${cloud?`<details style="margin-top:16px"><summary class="cm" style="cursor:pointer">or subscribe by link instead (google only checks it every few hours)</summary>${fu?`<div class="row" style="margin-top:10px"><input class="search" readonly value="${esc(fu)}" id="feedurl"><button class="btn sm" data-act="gccopy">copy</button></div><ol class="steps"><li>in <b>google calendar</b> on a computer: <b>other calendars +</b> → <b>from url</b></li><li>paste → <b>add calendar</b></li></ol><div class="row" style="margin-top:10px"><button class="pill" data-act="gcnewkey">make a new link</button></div>`:`<button class="btn sm" style="margin-top:10px" data-act="gcmake">make my calendar link</button>`}</details>`:''}</div></div>`}
 function itemsOn(k){return[...gcOn(k).map(e=>({k:'g',x:e,c:gcCol(),t:(e.allDay?'':gtm(e.start)+' ')+e.title,sort:e.allDay?'00':(()=>{const d=new Date(e.start);return dkey(d)===k?pad(d.getHours())+':'+pad(d.getMinutes()):'00'})()})),...S.shoots.filter(s=>s.date===k).map(s=>({k:'shoot',x:s,c:TC(s.type),t:kic(s.kind)+' '+(s.name||'untitled '+(s.kind==='shooting'?'shoot':s.kind)),sort:s.call||'99'})),...S.days.filter(d=>d.date===k).map(d=>({k:'day',x:d,c:DKC(d.kind),t:d.name||d.kind||'creating day',sort:'98'}))].sort((a,b)=>a.sort.localeCompare(b.sort))}
 PG.cal=()=>{
  const ym=`${CAL.y}-${pad(CAL.m+1)}`,ns=nextShoot();
@@ -970,6 +974,9 @@ const ACT={
   ['shots','looks','checks','pack','timeline','crew','costs'].forEach(a=>c[a]=c[a].map(r=>{const n=uid();ids[r.id]=n;const o={...r,id:n};delete o.ref;if('c' in o)o.c=false;return o}));c.shots.forEach(x=>{if(x.look)x.look=ids[x.look]||''});
   ['selects','due','delivered','files','learned','worked','settings','notes'].forEach(k=>c[k]='');c.paid=false;S.shoots.unshift(c);SID=c.id;TAB='overview';touch();toast('duplicated')},
  /* creating days */
+ async gsconnect(){try{const r=await api('gauth?start=1');location.href=r.url}catch(e){GS.err=e.message+(/setup/.test(e.message)?` — redirect address for google: ${location.origin}/api/gauth`:'');render()}},
+ gssync(){GS.busy=true;GS.last_error=null;render();gsRun()},
+ async gsx(){if(!confirm('stop syncing set day to google?'))return;const rm=confirm('also delete the "set day" calendar from your google calendar?\n\nok = delete it · cancel = keep it');try{const r=await api('gsync',{method:'DELETE',body:{remove:rm}});GS={...GS,...r}}catch(e){toast(e.message)}render()},
  gcsave(){const v=($id('gcurl')||{}).value||'';if(!v.trim())return toast('paste the secret address first');S.gcal={...(S.gcal||{}),url:v.trim(),on:true};GC={events:[],at:0,name:'',err:'',busy:false,tried:0};touch();gcSync(true)},
  gcsync(){gcSync(true)},
  gctoggle(){S.gcal={...(S.gcal||{}),on:!(S.gcal&&S.gcal.on!==false)};touch()},
@@ -1101,7 +1108,8 @@ async function doAuth(){
  catch(e){$id('lerr').textContent=e.message}
 }
 function logout(msg){TOKEN=null;USER='';S=null;ED=null;DIRTY=false;clearTimeout(saveT);localStorage.removeItem(TK);VIEW='home';MENU=false;$('#app').innerHTML='';closeModal();showLogin(msg)}
-function start(){gcLoad();if(!STARTED){STARTED=true;buildHome();if(MODE==='cloud')setInterval(safePull,45000)}VIEW='home';render()}
+function gReturn(){const p=new URLSearchParams(location.search),g=p.get('google');if(!g)return;history.replaceState(null,'',location.pathname);if(g==='connected'){toast('google connected — your dates are syncing');VIEW='cal';GS.at=0;gsStatus(true)}else if(g==='denied')toast('google wasn\'t connected');else{GS.err=p.get('m')||'google sign-in didn\'t work';VIEW='cal'}render()}
+function start(){gcLoad();if(!STARTED){STARTED=true;buildHome();if(MODE==='cloud')setInterval(safePull,45000)}VIEW='home';render();if(MODE==='cloud'){gsStatus(true);gReturn()}}
 async function boot(){
  document.body.classList.toggle('dark',THEME==='dark');
  if(location.protocol==='file:'){MODE='local';loadLocal();return start()}
