@@ -6,7 +6,7 @@ module.exports = handler(async (req, res) => {
   const back = (k, m) => { res.statusCode = 302; res.setHeader('Location', '/?google=' + k + (m ? '&m=' + encodeURIComponent(m) : '')); res.end(); };
   if (req.query.start) {
     const u = need(req);
-    if (!G.configured()) throw err(500, 'setup: add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in vercel environment variables');
+    const bad = G.idProblem(); if (bad) throw err(500, bad);
     const state = sign({ u: u.u, x: Date.now() + 15 * 60e3, n: crypto.randomBytes(6).toString('hex'), g: 1 });
     return res.json({ url: G.authUrl(req, state), redirect: G.redirectUri(req) });
   }
