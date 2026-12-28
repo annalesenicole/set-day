@@ -322,7 +322,7 @@ select.in{appearance:none;-webkit-appearance:none}
 <div id="toast"></div>
 <div class="grain"></div>
 <script>
-const BUILD='dec 28 · 16:00';
+const BUILD='dec 28 · 16:14';
 const KEY='setday_state_v1',TK='setday_token',THK='setday_theme';
 const $=s=>document.querySelector(s);
 const $id=s=>document.getElementById(s);
@@ -331,7 +331,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let MODE='local',TOKEN=null,USER='',HEALTH=null,S=null,VIEW='home',MENU=false,BED=null,DIRTY=false,saveT=null,ED=null,STARTED=false,AUTHMODE='in',lastPull=0;
 let SID=null,TAB='overview',SHOTF='all',MYEAR=new Date().getFullYear();
 let THEME=localStorage.getItem(THK)||'light';
-const F={todo:{c:'all',s:'all',d:false},shoots:{st:'all',ty:'all',q:''},days:{k:'all'},locs:{v:'all',q:''},film:{st:'all'},crew:{r:'all',q:''}};
+const F={todo:{c:'all',s:'all',d:false},shoots:{st:'all',ty:'all',kd:'all',q:''},days:{k:'all'},locs:{v:'all',q:''},film:{st:'all'},crew:{r:'all',q:''}};
 
 /* dates */
 const pl=(n,w,ws)=>`${n} ${n===1?w:(ws||w+'s')}`;
@@ -418,13 +418,13 @@ const SEED_KITS=[
 ];
 
 function seed(){const gear=SEED_GEAR.map(([name,cat])=>({id:uid(),name,cat}));const gid=n=>(gear.find(g=>g.name===n)||{}).id;
- return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],locLinks:[],gcal:{url:'',on:true},feedKey:'',feedInc:{shoots:true,days:true,todos:true},pagebg:{},
+ return{v:1,updated:0,shoots:[],days:[],locs:[],gear,kits:SEED_KITS.map(([name,items])=>({id:uid(),name,items:items.map(gid).filter(Boolean),extra:[]})),rolls:[],crew:[],todos:[],locLinks:[],kinds:['shooting','editing','creating'],gcal:{url:'',on:true},feedKey:'',feedInc:{shoots:true,days:true,todos:true},pagebg:{},
  types:SEED_TYPES.map(([n,c])=>({n,c})),vibes:[...SEED_VIBES],banners:{}}}
 function norm(d){const s=seed();if(!d||typeof d!=='object')return s;const A=k=>Array.isArray(d[k])?d[k]:s[k],O=k=>d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?d[k]:s[k];
- const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),locLinks:A('locLinks'),gcal:O('gcal'),feedInc:O('feedInc'),pagebg:O('pagebg'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
+ const out={...s,...d,shoots:A('shoots'),days:A('days'),locs:A('locs'),gear:A('gear'),kits:A('kits'),rolls:A('rolls'),crew:A('crew'),todos:A('todos'),locLinks:A('locLinks'),kinds:Array.isArray(d.kinds)&&d.kinds.length?d.kinds:s.kinds,gcal:O('gcal'),feedInc:O('feedInc'),pagebg:O('pagebg'),types:Array.isArray(d.types)&&d.types.length?d.types:s.types,vibes:A('vibes'),banners:O('banners')};
  out.types=out.types.map(t=>({...t,c:OLDCOL[String(t.c||'').toLowerCase()]||t.c}));out.shoots=out.shoots.map(normShoot);return out}
 function newShoot(o={}){return normShoot({id:uid(),created:Date.now(),name:'',date:'',call:'',wrap:'',type:'personal',status:'planning',checks:SEED_CHECKS.map(t=>({id:uid(),t,c:false})),...o})}
-function normShoot(x){const arr=['photos','locs','crew','timeline','shots','looks','pack','checks','costs','frames'];const o={...x};arr.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['name','date','call','wrap','client','concept','mood','rain','kit','rate','due','delivered','selects','files','learned','worked','settings','notes'].forEach(k=>{if(o[k]==null)o[k]=''});if(!o.type)o.type='personal';if(!o.status)o.status='planning';return o}
+function normShoot(x){const arr=['photos','locs','crew','timeline','shots','looks','pack','checks','costs','frames'];const o={...x};arr.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['name','date','call','wrap','client','concept','mood','rain','kit','rate','due','delivered','selects','files','learned','worked','settings','notes'].forEach(k=>{if(o[k]==null)o[k]=''});if(!o.type)o.type='personal';if(!o.kind)o.kind='shooting';if(!o.status)o.status='planning';return o}
 const TC=n=>((S.types.find(t=>t.n===n)||{}).c)||'#c9d6e0';
 const SH=id=>S.shoots.find(s=>s.id===id);
 
@@ -524,6 +524,8 @@ const tel=p=>String(p||'').replace(/[^\d+]/g,'');
 const igUrl=h=>{h=String(h||'').trim();if(!h)return'';if(/^https?:\/\//.test(h))return h;return'https://instagram.com/'+h.replace(/^@/,'')};
 const shotsDone=s=>s.shots.filter(x=>x.c).length;
 const spent=s=>s.costs.reduce((n,c)=>n+num(c.amt),0);
+const KICON={shooting:'◉',editing:'✂',creating:'✦'};const kic=k=>KICON[k]||'•';
+const kindPill=k=>`<span class="mini" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)">${kic(k)} ${esc(k||'shooting')}</span>`;
 const typePill=n=>`<span class="mini" style="background:${TC(n)};color:${tx(TC(n))}">${esc(n)}</span>`;
 
 const PG={};
@@ -545,7 +547,7 @@ function gAddUrl(s){if(!s.date)return'';const st=(d,m)=>{const [y,mo,da]=d.split
  const hm=t=>{const [h,m]=String(t||'').split(':').map(Number);return isNaN(h)?null:h*60+(m||0)};const c=hm(s.call),w=hm(s.wrap);
  const dates=c!=null?`${st(s.date,c)}/${st(s.date,w!=null?(w>c?w:w+1440):c+180)}`:`${s.date.replace(/-/g,'')}/${addD(s.date,1).replace(/-/g,'')}`;
  const l=s.locs.map(id=>S.locs.find(x=>x.id===id)).filter(Boolean)[0];
- const q=new URLSearchParams({action:'TEMPLATE',text:'shoot · '+(s.name||'untitled'),dates,ctz:'America/New_York',details:callSheet(s).slice(0,1500),location:l?[l.name,l.address].filter(Boolean).join(', '):''});
+ const q=new URLSearchParams({action:'TEMPLATE',text:(s.kind&&s.kind!=='shooting'?s.kind:'shoot')+' · '+(s.name||'untitled'),dates,ctz:'America/New_York',details:callSheet(s).slice(0,1500),location:l?[l.name,l.address].filter(Boolean).join(', '):''});
  return'https://calendar.google.com/calendar/render?'+q.toString()}
 function gRow(e){const d=new Date(e.allDay?e.start+'T12:00':e.start);return`<a class="up" href="https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}" target="_blank" rel="noopener"><i class="dot" style="border:2px dashed ${gcCol()};background:transparent;width:12px;height:12px"></i><div style="flex:1;min-width:0"><div class="ut">${esc(e.title)}</div><div class="cm">${esc([e.allDay?'all day':`${gtm(e.start)} – ${gtm(e.end)}`,e.location,'google'].filter(Boolean).join(' · '))}</div></div></a>`}
 function gcPanel(){const g=S.gcal||{},cloud=MODE==='cloud',fu=feedUrl(),inc=S.feedInc||{};
@@ -562,7 +564,7 @@ function gcPanel(){const g=S.gcal||{},cloud=MODE==='cloud',fu=feedUrl(),inc=S.fe
   <ol class="steps"><li>copy the link</li><li>in <b>google calendar</b> on a computer: <b>other calendars +</b> → <b>from url</b></li><li>paste → <b>add calendar</b>. google refreshes it every few hours</li></ol>
   <div class="row" style="margin-top:10px"><button class="pill" data-act="gcnewkey">make a new link</button></div>`
   :`<div class="cm" style="margin-bottom:10px">a private link with your shoots, creating days and to-dos</div><button class="btn p" data-act="gcmake">make my calendar link</button>`}</div></div>`}
-function itemsOn(k){return[...gcOn(k).map(e=>({k:'g',x:e,c:gcCol(),t:(e.allDay?'':gtm(e.start)+' ')+e.title,sort:e.allDay?'00':(()=>{const d=new Date(e.start);return dkey(d)===k?pad(d.getHours())+':'+pad(d.getMinutes()):'00'})()})),...S.shoots.filter(s=>s.date===k).map(s=>({k:'shoot',x:s,c:TC(s.type),t:s.name||'untitled shoot',sort:s.call||'99'})),...S.days.filter(d=>d.date===k).map(d=>({k:'day',x:d,c:DKC(d.kind),t:d.name||d.kind||'creating day',sort:'98'}))].sort((a,b)=>a.sort.localeCompare(b.sort))}
+function itemsOn(k){return[...gcOn(k).map(e=>({k:'g',x:e,c:gcCol(),t:(e.allDay?'':gtm(e.start)+' ')+e.title,sort:e.allDay?'00':(()=>{const d=new Date(e.start);return dkey(d)===k?pad(d.getHours())+':'+pad(d.getMinutes()):'00'})()})),...S.shoots.filter(s=>s.date===k).map(s=>({k:'shoot',x:s,c:TC(s.type),t:kic(s.kind)+' '+(s.name||'untitled '+(s.kind==='shooting'?'shoot':s.kind)),sort:s.call||'99'})),...S.days.filter(d=>d.date===k).map(d=>({k:'day',x:d,c:DKC(d.kind),t:d.name||d.kind||'creating day',sort:'98'}))].sort((a,b)=>a.sort.localeCompare(b.sort))}
 PG.cal=()=>{
  const ym=`${CAL.y}-${pad(CAL.m+1)}`,ns=nextShoot();
  const tags=[pl(S.shoots.filter(s=>(s.date||'').startsWith(ym)).length,'shoot'),pl(S.days.filter(d=>(d.date||'').startsWith(ym)).length,'creating day'),ns?`next shoot ${when(ns.date)}`:''];
@@ -578,22 +580,24 @@ PG.cal=()=>{
  <div class="cols" style="margin-top:14px"><div class="panel"><div class="row" style="margin-bottom:8px"><div class="ph2" style="flex:1">${CDAY===today()?'today':nice(CDAY)}</div></div>
   ${sel.length?sel.map(e=>e.k==='g'?gRow(e.x):upRow(e)).join(''):'<div class="cm" style="padding:6px 0 10px">nothing planned</div>'}
   ${(()=>{const t=S.todos.filter(x=>x.due===CDAY);return t.length?`<div class="sub" style="margin-top:12px">to do</div>${t.map(x=>tdRow(x,1)).join('')}`:''})()}
-  <div class="row wr" style="margin-top:10px"><button class="btn p" data-act="newshoot" data-d="${CDAY}">+ shoot</button><button class="btn" data-act="new" data-kind="day" data-d="${CDAY}">+ creating day</button></div>
+  <div class="row wr" style="margin-top:10px">${S.kinds.map((k,i)=>`<button class="btn ${i===0?'p':''}" data-act="newshoot" data-d="${CDAY}" data-kind="${esc(k)}">+ ${esc(k)}</button>`).join('')}</div>
   ${sn?`<div class="sub" style="margin-top:16px">light in nyc</div><div class="cm">sunrise ${tm(sn.rise)} · golden hour ${tm(sn.pmStart)} · sunset ${tm(sn.set)}</div>`:''}</div>
- <div class="panel"><div class="ph2" style="margin-bottom:8px">coming up</div>${up.length?up.map(e=>upRow({k:e.k,x:e.x,c:e.k==='shoot'?TC(e.x.type):DKC(e.x.kind),t:e.k==='shoot'?(e.x.name||'untitled shoot'):(e.x.name||e.x.kind)},1)).join(''):'<div class="cm">nothing coming up</div>'}</div></div>`+gcPanel();
+ <div class="panel"><div class="ph2" style="margin-bottom:8px">coming up</div>${up.length?up.map(e=>upRow({k:e.k,x:e.x,c:e.k==='shoot'?TC(e.x.type):DKC(e.x.kind),t:e.k==='shoot'?kic(e.x.kind)+' '+(e.x.name||'untitled shoot'):(e.x.name||e.x.kind)},1)).join(''):'<div class="cm">nothing coming up</div>'}</div></div>`+gcPanel();
 };
-function upRow(e,withDate){const x=e.x,d=pd(x.date);const sub=e.k==='shoot'?[x.call?'call '+t12(x.call):'',x.status,(x.locs||[]).map(id=>(S.locs.find(l=>l.id===id)||{}).name).filter(Boolean)[0]].filter(Boolean).join(' · '):[x.kind,x.done?'done':'',x.shoot&&SH(x.shoot)?'for '+(SH(x.shoot).name||'a shoot'):''].filter(Boolean).join(' · ');
+function upRow(e,withDate){const x=e.x,d=pd(x.date);const sub=e.k==='shoot'?[x.kind||'shooting',x.call?'call '+t12(x.call):'',x.status,(x.locs||[]).map(id=>(S.locs.find(l=>l.id===id)||{}).name).filter(Boolean)[0]].filter(Boolean).join(' · '):[x.kind,x.done?'done':'',x.shoot&&SH(x.shoot)?'for '+(SH(x.shoot).name||'a shoot'):''].filter(Boolean).join(' · ');
  return`<div class="up" ${e.k==='shoot'?`data-act="oshoot" data-id="${x.id}"`:`data-act="open" data-kind="day" data-id="${x.id}"`}>${withDate?`<div class="dd"><b>${d.getDate()}</b><span>${WD[d.getDay()]}</span></div>`:''}<i class="dot" style="${e.k==='day'?`border:2px solid ${e.c};background:transparent`:`background:${e.c}`};width:12px;height:12px"></i><div style="flex:1;min-width:0"><div class="ut">${esc(e.t)}</div><div class="cm">${esc(sub)}${withDate?' · '+when(x.date):''}</div></div></div>`}
 
 /* 02 shoots */
 PG.shoots=()=>{
  const f=F.shoots;if(f.ty!=='all'&&!S.types.some(t=>t.n===f.ty))f.ty='all';
- const l=S.shoots.filter(s=>(f.st==='all'||s.status===f.st)&&(f.ty==='all'||s.type===f.ty)&&match(s,f.q));
+ if(f.kd!=='all'&&!S.kinds.includes(f.kd))f.kd='all';
+ const l=S.shoots.filter(s=>(f.st==='all'||s.status===f.st)&&(f.ty==='all'||s.type===f.ty)&&(f.kd==='all'||s.kind===f.kd)&&match(s,f.q));
  const up=l.filter(s=>s.date&&s.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)),nd=l.filter(s=>!s.date).sort((a,b)=>(b.created||0)-(a.created||0)),past=l.filter(s=>s.date&&s.date<today()).sort((a,b)=>b.date.localeCompare(a.date));
- const tags=[pl(S.shoots.length,'shoot'),`${S.shoots.filter(s=>s.date&&s.date>=today()).length} coming up`,`${S.shoots.filter(s=>s.status==='delivered').length} delivered`];
- const card=s=>{const c=TC(s.type),ln=(S.locs.find(l=>l.id===s.locs[0])||{}).name;return`<div class="card" data-act="oshoot" data-id="${s.id}">${cover(s,`<span class="mini solid">${s.date?esc(nice(s.date)):'no date'}</span><span class="mini solid">${esc(s.status)}</span>`,undefined,`${c}`)}<div class="cb">${s.concept?`<div class="cx">${esc(s.concept)}</div>`:''}<div class="crow">${typePill(s.type)}${s.shots.length?`<span class="mini e">${shotsDone(s)}/${s.shots.length} shots</span>`:''}${ln?`<span class="mini">${esc(ln)}</span>`:''}${s.date&&s.date>=today()?`<span class="mini g">${when(s.date)}</span>`:''}</div></div></div>`};
+ const tags=[`${S.shoots.filter(s=>s.date&&s.date>=today()).length} coming up`,...S.kinds.map(k=>{const n=S.shoots.filter(s=>s.kind===k).length;return n?`${kic(k)} ${n} ${k}`:''}),`${S.shoots.filter(s=>s.status==='delivered').length} delivered`];
+ const card=s=>{const c=TC(s.type),ln=(S.locs.find(l=>l.id===s.locs[0])||{}).name;return`<div class="card" data-act="oshoot" data-id="${s.id}">${cover(s,`<span class="mini solid">${s.date?esc(nice(s.date)):'no date'}</span><span class="mini solid">${esc(s.status)}</span>`,undefined,`${c}`)}<div class="cb">${s.concept?`<div class="cx">${esc(s.concept)}</div>`:''}<div class="crow">${kindPill(s.kind)}${typePill(s.type)}${s.shots.length?`<span class="mini e">${shotsDone(s)}/${s.shots.length} shots</span>`:''}${ln?`<span class="mini">${esc(ln)}</span>`:''}${s.date&&s.date>=today()?`<span class="mini g">${when(s.date)}</span>`:''}</div></div></div>`};
  const sec=(t,a)=>a.length?`<div class="mh">${t}</div><div class="grid">${a.map(card).join('')}</div>`:'';
- return pbanner('shoots',tags)+`<div class="bar"><button class="btn p" data-act="newshoot">+ new shoot</button>${chips('shoots','st',['all',...STATUS])}</div>
+ return pbanner('shoots',tags)+`<div class="bar"><button class="btn p" data-act="newshoot">+ new</button>${chips('shoots','kd',['all',...S.kinds],v=>v==='all'?'every kind':kic(v)+' '+v)}<button class="pill" data-act="kindadd">+ kind</button></div>
+ <div class="bar" style="margin-top:-6px">${chips('shoots','st',['all',...STATUS],v=>v==='all'?'any status':v)}</div>
  <div class="bar" style="margin-top:-6px">${chips('shoots','ty',['all',...S.types.map(t=>t.n)])}<button class="pill" data-act="typeadd">+ type</button><input class="search" id="q-shoots" placeholder="search shoots" value="${esc(f.q)}" data-in="q" data-pg="shoots"></div>`+
  (l.length?sec('coming up',up)+sec('no date yet',nd)+sec('past',past):empty(S.shoots.length?'no shoots match':'plan your first shoot'));
 };
@@ -702,7 +706,7 @@ const TABS=[['overview','overview'],['call','call sheet'],['shots','shot list'],
 function shootPage(s){
  const sn=s.date?sun(s.date):null,ln=s.locs.map(id=>S.locs.find(l=>l.id===id)).filter(Boolean);
  const tags=[s.date?`${nice(s.date)} · ${when(s.date)}`:'no date yet',s.call?`call ${t12(s.call)}${s.wrap?' – '+t12(s.wrap):''}`:'',ln[0]?ln[0].name:'',s.shots.length?`${shotsDone(s)}/${s.shots.length} shots`:'',s.pack.length?`packed ${s.pack.filter(p=>p.c).length}/${s.pack.length}`:''];
- const b=banner({key:'shoot:'+s.id,def:'tape',label:`shoot · ${esc(s.type)} · ${esc(s.status)}`,title:s.name||'untitled shoot',tags,photo:s.photos[0]});
+ const b=banner({key:'shoot:'+s.id,def:'tape',label:`${esc(s.kind)} · ${esc(s.type)} · ${esc(s.status)}`,title:s.name||'untitled shoot',tags,photo:s.photos[0]});
  return`<div class="row wr" style="margin-bottom:12px"><button class="pill" data-act="go" data-p="shoots">‹ all shoots</button><span class="sp"></span>${gAddUrl(s)?`<a class="btn ghost" href="${esc(gAddUrl(s))}" target="_blank" rel="noopener">add to google calendar ↗</a>`:''}<button class="btn g" data-act="dayof">day-of mode</button></div>`+b+
  `<div class="tabs">${TABS.map(([k,t])=>`<button class="pill ${TAB===k?'on':''}" data-act="tab" data-v="${k}">${t}</button>`).join('')}</div>`+(TABP[TAB]||TABP.overview)(s,sn,ln);
 }
@@ -715,6 +719,7 @@ TABP.overview=(s,sn,ln)=>`<div class="cols">
   <div class="f"><label>name</label>${sfIn(s,'name','what are we calling it?')}</div>
   <div class="three"><div class="f"><label>date</label>${sfIn(s,'date','','date')}</div><div class="f"><label>call</label>${sfIn(s,'call','','time')}</div><div class="f"><label>wrap</label>${sfIn(s,'wrap','','time')}</div></div>
   <div class="two"><div class="f"><label>type</label><select class="in" data-ch="sf" data-k="type">${opts(S.types.map(t=>t.n),s.type,null)}</select></div><div class="f"><label>client / for</label>${sfIn(s,'client','optional')}</div></div>
+  <div class="f"><label>kind of day</label><div class="seg">${S.kinds.map(v=>`<button class="pill ${s.kind===v?'on':''}" data-act="sfset" data-k="kind" data-v="${esc(v)}">${kic(v)} ${esc(v)}</button>`).join('')}<button class="pill" data-act="kindadd" data-set="1">+ kind</button></div></div>
   <div class="f"><label>status</label><div class="seg">${STATUS.map(v=>`<button class="pill ${s.status===v?'on':''}" data-act="sfset" data-k="status" data-v="${v}">${v}</button>`).join('')}</div></div>
   <div class="f"><label>concept</label>${sfArea(s,'concept','the idea in a few lines')}</div>
   <div class="f"><label>moodboard link</label><div class="row">${sfIn(s,'mood','muud board or any link')}${/^https?:\/\//.test(s.mood)?`<a class="btn ghost" href="${esc(s.mood)}" target="_blank" rel="noopener">open ↗</a>`:''}</div></div>
@@ -935,9 +940,10 @@ const ACT={
  cmon(el){let m=CAL.m+ +el.dataset.v,y=CAL.y;if(m<0){m=11;y--}if(m>11){m=0;y++}CAL={y,m};render()},
  ctoday(){CDAY=today();CAL={y:new Date().getFullYear(),m:new Date().getMonth()};render()},
  /* shoots */
- newshoot(el){const s=newShoot({date:el.dataset.d||''});S.shoots.unshift(s);SID=s.id;TAB='overview';VIEW='shoot';BED=null;scrollTo(0,0);touch();setTimeout(()=>{const n=$id('sf-name');if(n)n.focus()},50)},
+ newshoot(el){const s=newShoot({date:el.dataset.d||'',kind:el.dataset.kind||(F.shoots.kd!=='all'?F.shoots.kd:'shooting')});S.shoots.unshift(s);SID=s.id;TAB='overview';VIEW='shoot';BED=null;scrollTo(0,0);touch();setTimeout(()=>{const n=$id('sf-name');if(n)n.focus()},50)},
  oshoot(el){SID=el.dataset.id;TAB=el.dataset.tab||'overview';SHOTF='all';VIEW='shoot';BED=null;MENU=false;scrollTo(0,0);render()},
  tab(el){TAB=el.dataset.v;render()},
+ kindadd(el){const n=(prompt('new kind of day — e.g. scouting, prep, meeting')||'').trim().toLowerCase();if(!n)return;if(!S.kinds.includes(n))S.kinds.push(n);if(el.dataset.set&&cur())cur().kind=n;else F.shoots.kd=n;touch()},
  typeadd(){const n=(prompt('new shoot type')||'').trim().toLowerCase();if(!n)return;if(!S.types.some(t=>t.n===n))S.types.push({n,c:TYPECOL[S.types.length%TYPECOL.length]});F.shoots.ty=n;touch()},
  sfset(el){const s=cur();s[el.dataset.k]=el.dataset.v;touch()},
  sfbool(el){const s=cur();s[el.dataset.k]=!s[el.dataset.k];touch()},

@@ -25,9 +25,9 @@ module.exports = handler(async (req, res) => {
     const loc = ls[0] ? [ls[0].name, ls[0].address].filter(Boolean).join(', ') : '';
     const who = (s.crew || []).map(c => { const p = crew.find(x => x.id === c.who) || {}; return [p.name, c.role || p.role].filter(Boolean).join(' — '); }).filter(Boolean);
     const shots = (s.shots || []).length;
-    const desc = [[s.type, s.status].filter(Boolean).join(' · '), s.client ? 'for ' + s.client : '', s.concept, who.length ? 'crew: ' + who.join(', ') : '', shots ? shots + ' shots on the list' : '', s.mood ? 'moodboard: ' + s.mood : ''].filter(Boolean).join('\n');
+    const desc = [[s.kind, s.type, s.status].filter(Boolean).join(' · '), s.client ? 'for ' + s.client : '', s.concept, who.length ? 'crew: ' + who.join(', ') : '', shots ? shots + ' shots on the list' : '', s.mood ? 'moodboard: ' + s.mood : ''].filter(Boolean).join('\n');
     const c = hm(s.call), w = hm(s.wrap);
-    const e = { uid: 'shoot-' + s.id + '@setday', title: 'shoot · ' + (s.name || 'untitled'), location: loc, desc };
+    const e = { uid: 'shoot-' + s.id + '@setday', title: ((s.kind && s.kind !== 'shooting') ? s.kind : 'shoot') + ' · ' + (s.name || 'untitled'), location: loc, desc };
     if (c != null) { let end = w != null ? (w > c ? w : w + 1440) : c + 180; ev.push({ ...e, allDay: false, start: stamp(s.date, c), end: stamp(s.date, end) }); }
     else ev.push({ ...e, allDay: true, start: ymd(s.date), end: nextDay(s.date) });
   }
