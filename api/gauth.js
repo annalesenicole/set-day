@@ -10,6 +10,12 @@ module.exports = handler(async (req, res) => {
     const state = sign({ u: u.u, x: Date.now() + 15 * 60e3, n: crypto.randomBytes(6).toString('hex'), g: 1 });
     return res.json({ url: G.authUrl(req, state), redirect: G.redirectUri(req) });
   }
+  // c&c signs in to google through this already-approved address: hand its sign-ins straight back to c&c
+  if (String(req.query.state || '').startsWith('cnc.')) {
+    const q = new URLSearchParams();
+    for (const k of ['code', 'state', 'error', 'scope']) if (req.query[k]) q.set(k, String(req.query[k]));
+    res.statusCode = 302; res.setHeader('Location', 'https://c-c-ochre.vercel.app/api/gauth?' + q.toString()); return res.end();
+  }
   if (req.query.error) return back(req.query.error === 'access_denied' ? 'denied' : 'error', String(req.query.error));
   const st = verify(String(req.query.state || ''));
   if (!st || !st.g || !req.query.code) return back('error', 'sign-in link expired — try again');
